@@ -267,3 +267,15 @@ command: `node scripts/run-evals.js --min-rank1 80`
 exit: 0
 result: PASS
 notes: rank-1 88% (70/80), unchanged.
+
+## 2026-07-28T05:24:00Z — E45 — verify — AC3
+command: `node skills/goal-to-pr-execution/scripts/check-docs.js`
+exit: 0
+result: PASS
+notes: 103 files, 11 governed, 0 errors, 0 warnings — run after committing. Clean on the first post-commit attempt this time, because every governed document and every anchor it names landed in the same commit, which is exactly what the drift rule is built to reward.
+
+## 2026-07-28T05:25:00Z — E46 — package — -
+command: `-`
+exit: 0
+result: INFO
+notes: Four commits, each one revertable on its own: the sealed baseline, the move, the drift repair, the review fixes. Every acceptance criterion has a passing verify entry, no criterion exceeded three attempts, and both criterion edits are recorded as Scope changes rows rather than made silently. Two limitations shipped knowingly, as B11 and B12.

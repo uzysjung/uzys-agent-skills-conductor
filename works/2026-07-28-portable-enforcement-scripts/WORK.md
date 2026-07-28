@@ -1,6 +1,6 @@
 ---
 id: 2026-07-28-portable-enforcement-scripts
-status: in-progress
+status: done
 size: STANDARD
 owner: uzysjung
 opened: 2026-07-28
