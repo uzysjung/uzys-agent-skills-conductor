@@ -3,12 +3,12 @@
 <!-- conductor:doc
 owner: uzysjung
 last_verified: 2026-07-28
-verified_by: node scripts/conductor/check-docs.js && node scripts/conductor/check-support-claims.js
-verified_at_sha: d1541e8
+verified_by: node skills/goal-to-pr-execution/scripts/check-docs.js && node scripts/conductor/check-support-claims.js
+verified_at_sha: 99deb00
 anchors:
   - scripts/conductor/check-support-claims.js
   - skills/goal-to-pr-execution/SKILL.md
-  - scripts/conductor/lib/work-record.js
+  - skills/goal-to-pr-execution/scripts/lib/work-record.js
   - conductor/support-matrix.json
 -->
 
@@ -24,7 +24,8 @@ Findings are split four ways: **Fact** (verified from source, docs, or a command
 | F2 | `/build auto` starts from a plan, never reaches a PR, and has no size routing or bounded retry | Same file: no PR step, no classification, stop conditions are qualitative |
 | F3 | Upstream has no `package.json` and ships no installer | `gh api .../contents/package.json` → 404; `npm test` documented as "not applicable" |
 | F4 | The advertised `npx` installer is third-party (`vercel-labs/skills`), not upstream-controlled | README.md:45-57; maintainer confirms in issue #361 |
-| F5 | The skills CLI installs `skills/<name>/` and nothing else | Ran `npx skills@latest add addyosmani/agent-skills --all` in an empty repo: commands 0, personas 0, hooks 0, `references/` 0 |
+| F5 | The skills CLI installs `skills/<name>/` and nothing outside it | Ran `npx skills@latest add addyosmani/agent-skills --all` in an empty repo: commands 0, personas 0, hooks 0, `references/` 0 |
+| F5b | It does install everything *inside* it, subdirectories included, with the executable bit intact | Installed `idea-refine` alone: `.agents/skills/idea-refine/scripts/idea-refine.sh` arrived at mode 755, alongside the three loose `.md` files. Upstream already ships a skill-local `scripts/`, so this is an existing convention — it is what makes [ADR-0006](decisions/ADR-0006-enforcement-ships-inside-the-skill.md) possible |
 | F6 | Consequently, skill links to `references/*.md` are dead after install | `security-and-hardening/SKILL.md` links it at lines 77, 303, 427; `find . -name security-checklist.md` → 0 hits |
 | F7 | The CLI overwrites modified user files with no backup under `-y` | Wrote sentinel text into an installed SKILL.md, re-ran install, first line became `---` |
 | F8 | Uninstall leaves empty directories and a stale `skills-lock.json` | `npx skills remove --all` exit 0, residue confirmed by `find` |
@@ -68,7 +69,7 @@ Things that need an experiment before they can be asserted.
 - **H1b — Behaviour on Codex, OpenCode, and Antigravity.** Now measured on Claude Code: six execution evals, 25/25 expectations, including the HIGH-RISK case halting against an explicit "don't wait on me". The same six cases need running under `codex exec`, `opencode run` and `agy -p` before the row moves off `NOT_TESTED` for them.
 - **H2 — Antigravity command adapter.** Blocked by F12: no published on-disk contract. Any adapter written today would be a guess. Needs Antigravity docs to publish a workflow file format.
 - **H3 — Upstream acceptance of any of this.** The rejection record is consistent: lifecycle-orchestrator skills closed as duplicating `using-agent-skills` (**#326**, **#250**), maintainer position "orchestration lives in commands here" (**#57**), doc-validator closed (**#426**), support matrix closed (**#384**), work-record proposals frozen (**#237**). **The evidence says every major Conductor component would be declined upstream today.** Conductor is therefore a fork-owned harness, and this PR targets the fork.
-- **H4 — A first-party bootstrap installer.** Justified by F5–F8 (the CLI cannot install `references/`, so skill links break). Needs an npm package name and a publish decision, both of which are the repository owner's to make. Deferred, not rejected.
+- **H4 — A first-party bootstrap installer.** Justified by F5–F8 (the CLI cannot install repo-root `references/`, so 23 of 24 upstream skills ship dead links). Needs an npm package name and a publish decision, both of which are the repository owner's to make. Deferred, not rejected. Its scope shrank once F5b was measured: Conductor's own gates and templates now travel inside the skill (ADR-0006), so an installer would exist to repair *upstream's* skills, not this one.
 - **H5 — An `.opencode/command/` entry point.** F13 shows the path is real and F11 shows Claude Code would accept one too. Deferred: it would give two of four agents a second entry point before the first has been exercised.
 
 ## Rejected

@@ -37,10 +37,10 @@ const path = require('path');
  *   <!-- conductor:doc
  *   owner: uzysjung
  *   last_verified: 2026-07-28
- *   verified_by: node scripts/conductor/validate-work-records.js
+ *   verified_by: node skills/goal-to-pr-execution/scripts/validate-work-records.js
  *   verified_at_sha: 7829ffd
  *   anchors:
- *     - scripts/conductor/lib/work-record.js
+ *     - skills/goal-to-pr-execution/scripts/lib/work-record.js
  *   -->
  *
  * Returns null when the document carries no block.

@@ -3,11 +3,11 @@
 <!-- conductor:doc
 owner: uzysjung
 last_verified: 2026-07-28
-verified_by: node scripts/conductor/check-docs.js
-verified_at_sha: ecdfe27
+verified_by: node skills/goal-to-pr-execution/scripts/check-docs.js
+verified_at_sha: 99deb00
 anchors:
-  - scripts/conductor/check-docs.js
-  - scripts/conductor/validate-work-records.js
+  - skills/goal-to-pr-execution/scripts/check-docs.js
+  - skills/goal-to-pr-execution/scripts/validate-work-records.js
   - scripts/conductor/check-support-claims.js
   - conductor/doc-governance.json
 -->
@@ -35,6 +35,7 @@ Conductor is a fork of [`addyosmani/agent-skills`](https://github.com/addyosmani
 | [ADR-0003](decisions/ADR-0003-no-new-slash-command.md) | The skill is the entry point; no new slash command |
 | [ADR-0004](decisions/ADR-0004-prune-claims-not-files.md) | Remove the support claim, keep the inherited files |
 | [ADR-0005](decisions/ADR-0005-merge-not-rebase-for-upstream-sync.md) | Sync by merging, never by rebasing |
+| [ADR-0006](decisions/ADR-0006-enforcement-ships-inside-the-skill.md) | Enforcement the skill needs ships inside the skill; claims about this fork stay out |
 
 ## Machine-readable sources
 
@@ -44,20 +45,28 @@ These are validated by CI and are authoritative over any prose that describes th
 |---|---|
 | `support-matrix.json` | The only place a support claim may be made. `SUPPORT-MATRIX.md` is rendered from it and diffed |
 | `doc-governance.json` | Scope and thresholds for the documentation gate |
-| `templates/WORK.md` | The work-record baseline template |
-| `templates/LOG.md` | The append-only evidence-log template |
 
 ## The skill
 
-[`skills/goal-to-pr-execution/SKILL.md`](../skills/goal-to-pr-execution/SKILL.md) — the portable core. Plain `SKILL.md` with only `name` and `description` frontmatter, so all four supported agents read it identically.
+[`skills/goal-to-pr-execution/`](../skills/goal-to-pr-execution/SKILL.md) — the portable core, and since [ADR-0006](decisions/ADR-0006-enforcement-ships-inside-the-skill.md) the gates it names. `SKILL.md` carries only `name` and `description` frontmatter, so all four supported agents read it identically; `scripts/` and `templates/` travel with it, so an install carries the guarantees rather than a description of them.
+
+| Path | Role |
+|---|---|
+| `scripts/validate-work-records.js` | Work-record gate, and `--freeze` for classification |
+| `scripts/check-docs.js` | Documentation gate — links, size, freshness, drift |
+| `scripts/work-record-test.js` | 35 invariant tests for the work-record rules |
+| `scripts/portability-test.js` | Proves the above survive being installed elsewhere |
+| `templates/WORK.md`, `templates/LOG.md` | Baseline and append-only evidence-log templates |
+| `templates/doc-governance.json` | Starter config, so the documentation gate is not inert in a fresh project |
 
 ## Running the gates
 
 ```bash
-node --test scripts/conductor/work-record-test.js  # 35 invariant tests
-node scripts/conductor/validate-work-records.js    # work records under works/
-node scripts/conductor/check-docs.js               # links, size, freshness, drift
-node scripts/conductor/check-support-claims.js     # evidence-backed claims
+node --test skills/goal-to-pr-execution/scripts/work-record-test.js   # 35 invariant tests
+node --test skills/goal-to-pr-execution/scripts/portability-test.js   # install-and-run path
+node skills/goal-to-pr-execution/scripts/validate-work-records.js     # work records under works/
+node skills/goal-to-pr-execution/scripts/check-docs.js                # links, size, freshness, drift
+node scripts/conductor/check-support-claims.js                        # evidence-backed claims
 ```
 
 Upstream's own gates still apply and are re-run in `.github/workflows/conductor-checks.yml`:

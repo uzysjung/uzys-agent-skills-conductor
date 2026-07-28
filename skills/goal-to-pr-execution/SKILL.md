@@ -102,12 +102,14 @@ A pile of 1s must never average away a single 2 in an escalating dimension. That
 Verify the derivation instead of trusting it:
 
 ```
-node scripts/conductor/validate-work-records.js --freeze <work-id>
+node skills/goal-to-pr-execution/scripts/validate-work-records.js --freeze <work-id>
 ```
 
 ## S2 — Baseline, sized to the work
 
-Write `works/<YYYY-MM-DD>-<slug>/WORK.md` from `conductor/templates/WORK.md`, and open `LOG.md` beside it. The record is the frozen agreement; the log is the append-only evidence. They are never the same document — a specification that rewrites itself as work proceeds cannot be violated, so it cannot protect anything.
+Write `works/<YYYY-MM-DD>-<slug>/WORK.md` from `skills/goal-to-pr-execution/templates/WORK.md`, and open `LOG.md` beside it from the template next to it. The record is the frozen agreement; the log is the append-only evidence. They are never the same document — a specification that rewrites itself as work proceeds cannot be violated, so it cannot protect anything.
+
+The template ships declaring `STANDARD` against an all-zero risk vector, which is a contradiction the validator rejects. That is deliberate: a record you have not classified will not validate, so the first thing the copy forces you to do is score the work.
 
 | | MICRO | STANDARD | LARGE |
 |---|---|---|---|
@@ -175,7 +177,7 @@ Review runs in a **fresh context** — a subagent where the agent supports one, 
 Documentation is decided, never assumed. Every entry in **Affected documentation** ends as `updated`, `not-needed`, or `deferred`. Use the `documentation-and-adrs` skill when a decision — not just behaviour — changed. The gate is enforced by:
 
 ```
-node scripts/conductor/check-docs.js
+node skills/goal-to-pr-execution/scripts/check-docs.js
 ```
 
 Packaging follows the `git-workflow-and-versioning` skill. Commits stay atomic and stage only the files their task touched. The pull-request body carries: problem, design summary, files changed, **validation evidence copied from the log**, deferred work, and rollback. Never force-push, never merge to the default branch, never publish a release as part of this run.
@@ -208,13 +210,13 @@ Packaging follows the `git-workflow-and-versioning` skill. Commits stay atomic a
 
 ## Verification
 
-> **Where the checked boxes come from.** The `scripts/conductor/…` commands below live in the Conductor repository. If you installed this skill on its own with a skills CLI, you have the workflow but not those scripts — the CLI copies `skills/<name>/` and nothing else. Install the repository as a plugin, or clone it, to get the automated gates. Without them the discipline still applies; it is just self-checked rather than machine-checked, and you should say so when you report.
+> **Where the checked boxes come from.** The commands below ship with this skill, in `scripts/` beside this file, so they are present wherever it is. Paths here are written from a repository root that contains `skills/goal-to-pr-execution/`; if a skills CLI installed it, the same commands read `node .agents/skills/goal-to-pr-execution/scripts/…`. They target the repository you are standing in, never the one they live in. `check-docs.js` needs `conductor/doc-governance.json` at the project root — it prints the one-line copy command when that file is missing, and until then it checks nothing and says so.
 
 Before reporting the run complete, confirm:
 
 - [ ] Every acceptance criterion names a runnable command
-- [ ] `node scripts/conductor/validate-work-records.js` exits 0
-- [ ] `node scripts/conductor/check-docs.js` exits 0
+- [ ] `node skills/goal-to-pr-execution/scripts/validate-work-records.js` exits 0
+- [ ] `node skills/goal-to-pr-execution/scripts/check-docs.js` exits 0
 - [ ] Every criterion marked `pass` has a verify entry with exit 0 in `LOG.md`
 - [ ] No criterion exceeded three attempts
 - [ ] The baseline hash matches, or every change to it has a Scope changes row

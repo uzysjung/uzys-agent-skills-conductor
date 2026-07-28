@@ -3,18 +3,20 @@
 <!-- conductor:doc
 owner: uzysjung
 last_verified: 2026-07-28
-verified_by: node --test scripts/conductor/work-record-test.js && node scripts/conductor/check-docs.js
-verified_at_sha: df2e2b7
+verified_by: node --test skills/goal-to-pr-execution/scripts/work-record-test.js && node skills/goal-to-pr-execution/scripts/check-docs.js
+verified_at_sha: 99deb00
 anchors:
-  - scripts/conductor/lib/work-record.js
-  - scripts/conductor/lib/doc-governance.js
+  - skills/goal-to-pr-execution/scripts/lib/work-record.js
+  - skills/goal-to-pr-execution/scripts/lib/doc-governance.js
+  - skills/goal-to-pr-execution/scripts/work-record-test.js
   - scripts/conductor/lib/support-matrix.js
-  - scripts/conductor/work-record-test.js
 -->
 
 Findings from the independent review that were **confirmed real** and deliberately not fixed in the P0 foundation. None is a BLOCKER or HIGH — those were all closed before merge. Recorded here because deferred work that lives only in a reviewer's head is indistinguishable from work nobody noticed.
 
 Method: six independent read-only reviewers, each finding handed to a separate agent instructed to refute it. 79 raw → 62 serious → 30 confirmed, 32 refuted. What follows is the confirmed set that survives in the code today.
+
+Later work adds to this list rather than starting its own. B11 came from [ADR-0006](decisions/ADR-0006-enforcement-ships-inside-the-skill.md) and not from that review; anything a change knowingly leaves open belongs here, or it is a limitation only its author knows about.
 
 ## Enforcement can still be walked around
 
@@ -38,7 +40,8 @@ Method: six independent read-only reviewers, each finding handed to a separate a
 | # | Gap | Why it matters | What would close it |
 |---|---|---|---|
 | B8 | The classification rules are restated in five places — `work-record.js`, `ARCHITECTURE.md`, ADR-0002, `SKILL.md`, `templates/WORK.md` — and had **already drifted** (the skill said four HIGH-RISK dimensions; the code says five) | Restatement is how documentation lies. The drift was found by review, not by a check | Generate the prose table from the constants, or add a check that the numbers agree |
-| B9 | `doc-governance.js` and `support-matrix.js` have **no unit tests**. Their rules are exercised only end-to-end | `work-record.js` has 35 tests; these two have zero, and they hold the documentation and support-claim guarantees | A test file each, in the same shape as `work-record-test.js` |
+| B11 | `portability-test.js` reproduces what the skills CLI does; it does not run the skills CLI | If the CLI changes how it copies a skill, the test keeps passing and installs keep breaking. The reproduction is grounded in a measured install (F5b), so it is faithful today, not permanently | A scheduled job that installs this fork with the real CLI and runs the gates from the result |
+| B9 | `doc-governance.js` and `support-matrix.js` have **no unit tests**. Their rules are exercised only end-to-end | `work-record.js` has 35 tests; these two have zero, and they hold the documentation and support-claim guarantees. `portability-test.js` now drives `doc-governance.js` through a real fail-then-pass cycle in a scratch project, which is coverage but not the same thing — it pins two outcomes, not the rules | A test file each, in the same shape as `work-record-test.js` |
 | B10 | Policy constants survive mutation — `MICRO_MAX_TOTAL`, `LARGE_MIN_TOTAL`, `MAX_RETRIES_PER_CRITERION` are not pinned, and classification rule 2 (any dimension at 2 and total ≥ 12) has no test | Changing a threshold breaks no test, so the boundary can move unnoticed | Assert each constant's value and add a case per rule |
 
 ## Accepted, not scheduled
@@ -47,7 +50,7 @@ These are properties of the design rather than defects, stated so nobody mistake
 
 - **Risk scores are self-assessed.** The validator checks internal consistency, not honesty. A deliberately dishonest vector passes; it is visible in review because the record is committed. Owned by [ADR-0002](decisions/ADR-0002-risk-vector-classification.md).
 - **The prose support-claim scanner is a heuristic.** It requires a support verb before an agent name within a short window and can be evaded by rephrasing. The authoritative gate is the JSON schema check. Owned by [ADR-0004](decisions/ADR-0004-prune-claims-not-files.md).
-- **A skills-CLI-only install gets the workflow, not the gates.** The CLI copies `skills/<name>/` and nothing else. Disclosed in the skill itself; relocating the scripts into the skill directory would close it and is tracked in [GAP-ANALYSIS.md](GAP-ANALYSIS.md) under Hypotheses.
+- **The documentation gate is inert until a project configures it.** `check-docs.js` exits 0 with "no gate configured" when `conductor/doc-governance.json` is absent, and a pass that checked nothing is the most expensive kind of green. Mitigated rather than closed: the script now prints the command that turns it on and a starter config ships with the skill. Making an unconfigured run *fail* would break every repository that installs the skill for the work-record gate alone.
 
 ## Fixed before merge, listed so the record is not read as clean
 

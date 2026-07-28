@@ -2,19 +2,27 @@
 /**
  * validate-work-records.js
  *
- * CLI that validates every Conductor work record under works/ against the rules
- * in scripts/conductor/lib/work-record.js (the single source of truth). This
- * file is a thin wrapper: it walks the directory, pulls the previously
- * committed version of each record out of git so the append-only and
- * status-transition rules can be checked, prints the report, and sets the exit
- * code.
+ * CLI that validates every work record under works/ against the rules in
+ * ./lib/work-record.js (the single source of truth). This file is a thin
+ * wrapper: it walks the directory, pulls the previously committed version of
+ * each record out of git so the append-only and status-transition rules can be
+ * checked, prints the report, and sets the exit code.
+ *
+ * Ships inside skills/goal-to-pr-execution/ so that installing the skill
+ * installs the gate. It targets the repository at the current working
+ * directory, never the directory it happens to live in, so it behaves the same
+ * whether it was cloned, installed as a plugin, or copied into .agents/skills/
+ * by the skills CLI. See ADR-0006.
  *
  * Fork-owned file — no upstream equivalent, so it never conflicts on merge.
  *
- * Usage:
- *   node scripts/conductor/validate-work-records.js            # validate all
- *   node scripts/conductor/validate-work-records.js --freeze <id>
+ * Usage, from the root of the repository being validated:
+ *   node skills/goal-to-pr-execution/scripts/validate-work-records.js
+ *   node skills/goal-to-pr-execution/scripts/validate-work-records.js --freeze <id>
  *       Print the baseline hash to record for one work item.
+ *
+ * Installed by the skills CLI, the same two commands read:
+ *   node .agents/skills/goal-to-pr-execution/scripts/validate-work-records.js
  *
  * Exit codes: 0 = all clear, 1 = one or more errors
  */
@@ -52,6 +60,18 @@ function resolveRoot(argv) {
   } catch {
     return process.cwd();
   }
+}
+
+/**
+ * Where a shipped template sits, expressed relative to wherever the user is
+ * standing. Derived from __dirname rather than hardcoded, so the hint is
+ * correct whether this skill was cloned, installed as a plugin, or copied into
+ * .agents/skills/ by the skills CLI — three different paths, one true answer.
+ */
+function templateHint(name) {
+  const abs = path.join(__dirname, '..', 'templates', name);
+  const rel = path.relative(process.cwd(), abs);
+  return rel.startsWith('..') ? abs : rel;
 }
 
 // ─── git helpers ─────────────────────────────────────────────────────────────
@@ -154,7 +174,12 @@ function main() {
   console.log(`repository: ${ROOT}`);
 
   if (!fs.existsSync(WORKS_DIR)) {
-    console.log(`No works/ directory under ${ROOT} — nothing to validate.`);
+    console.log(
+      `No works/ directory under ${ROOT} — nothing to validate. Start a record with:\n\n` +
+      `    mkdir -p works/$(date +%F)-my-goal\n` +
+      `    cp ${templateHint('WORK.md')} works/$(date +%F)-my-goal/WORK.md\n` +
+      `    cp ${templateHint('LOG.md')}  works/$(date +%F)-my-goal/LOG.md\n`
+    );
     console.log('0 work records checked — 0 error(s) — PASSED');
     process.exit(0);
   }

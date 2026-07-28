@@ -4,7 +4,7 @@
  *
  * This is the single source of truth for what makes a `works/<id>/WORK.md`
  * (the frozen work baseline) and its `LOG.md` (the append-only evidence log)
- * valid. The CLI in scripts/conductor/validate-work-records.js is a thin
+ * valid. The CLI in ./validate-work-records.js (one directory up) is a thin
  * wrapper over it, mirroring the scripts/lib/skill-lint.js + validate-skills.js
  * split so the rules stay importable and unit-testable.
  *

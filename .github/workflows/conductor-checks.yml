@@ -32,13 +32,19 @@ jobs:
           node-version: '20'
 
       - name: Unit-test the work-record rules
-        run: node --test scripts/conductor/work-record-test.js
+        run: node --test skills/goal-to-pr-execution/scripts/work-record-test.js
+
+      # ADR-0006: installing the skill must install the gates. That claim is
+      # easy to believe and silently broken by any edit naming a script the
+      # skill does not ship, so it is tested rather than asserted.
+      - name: Test that the gates survive being installed
+        run: node --test skills/goal-to-pr-execution/scripts/portability-test.js
 
       - name: Validate work records
-        run: node scripts/conductor/validate-work-records.js
+        run: node skills/goal-to-pr-execution/scripts/validate-work-records.js
 
       - name: Check documentation links, size, freshness, and drift
-        run: node scripts/conductor/check-docs.js
+        run: node skills/goal-to-pr-execution/scripts/check-docs.js
 
       - name: Check support claims are evidenced and the matrix is not stale
         run: node scripts/conductor/check-support-claims.js

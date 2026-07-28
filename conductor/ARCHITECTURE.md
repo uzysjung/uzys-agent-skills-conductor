@@ -3,11 +3,11 @@
 <!-- conductor:doc
 owner: uzysjung
 last_verified: 2026-07-28
-verified_by: node scripts/conductor/validate-work-records.js && node scripts/conductor/check-docs.js && node scripts/conductor/check-support-claims.js
+verified_by: node skills/goal-to-pr-execution/scripts/validate-work-records.js && node skills/goal-to-pr-execution/scripts/check-docs.js && node scripts/conductor/check-support-claims.js
 verified_at_sha: 0e73da5
 anchors:
-  - scripts/conductor/lib/work-record.js
-  - scripts/conductor/lib/doc-governance.js
+  - skills/goal-to-pr-execution/scripts/lib/work-record.js
+  - skills/goal-to-pr-execution/scripts/lib/doc-governance.js
   - scripts/conductor/lib/support-matrix.js
   - skills/goal-to-pr-execution/SKILL.md
   - conductor/support-matrix.json
@@ -35,9 +35,11 @@ The upstream catalogue is a set of 24 well-separated skills, one per phase of th
 └───────────────────────────┬──────────────────────────────────┘
                             │ references, never duplicates
 ┌───────────────────────────▼──────────────────────────────────┐
-│  Deterministic enforcement — scripts/conductor/*.js + CI      │
-│  Plain Node. No agent API. Same exit code everywhere.        │
-│  THIS is where the guarantees live.                          │
+│  Deterministic enforcement — plain Node, no agent API,       │
+│  same exit code everywhere. THIS is where guarantees live.   │
+│                                                              │
+│  skills/goal-to-pr-execution/scripts/  ships with the skill  │
+│  scripts/conductor/                    governs this fork     │
 └───────────────────────────┬──────────────────────────────────┘
                             │ operates on
 ┌───────────────────────────▼──────────────────────────────────┐
@@ -50,7 +52,9 @@ The upstream catalogue is a set of 24 well-separated skills, one per phase of th
 └──────────────────────────────────────────────────────────────┘
 ```
 
-The boundary that matters: **guarantees live in the enforcement layer, never in the prose layer.** A skill file is an instruction to a language model, and an instruction can be reasoned around. `node scripts/conductor/validate-work-records.js` exiting 1 cannot be reasoned around.
+The enforcement layer has two homes, split by one question: **would a project that installed only the skill need this file?** A work record is the skill's own artifact, so its validator ships inside `skills/goal-to-pr-execution/` and an install carries it. Conductor's claims about which of four agents it has actually tested mean nothing in someone else's repository, so that validator stays in `scripts/conductor/`. See [ADR-0006](decisions/ADR-0006-enforcement-ships-inside-the-skill.md).
+
+The boundary that matters: **guarantees live in the enforcement layer, never in the prose layer.** A skill file is an instruction to a language model, and an instruction can be reasoned around. `node skills/goal-to-pr-execution/scripts/validate-work-records.js` exiting 1 cannot be reasoned around.
 
 This is also why Conductor ships **no agent hooks**. Hooks are the obvious mechanism and the wrong one: the only hook this repository actually wires is `SessionStart`, it is bound to `CLAUDE_PLUGIN_ROOT`/`CLAUDE_PROJECT_DIR`, and a policy that binds one of four agents is not a policy. See [ADR-0001](decisions/ADR-0001-enforcement-in-scripts-not-hooks.md).
 
@@ -89,7 +93,7 @@ Ten risk dimensions, each scored 0–2. Size is derived in this order:
 
 The first five of those escalating dimensions additionally mark the work **HIGH-RISK**, which forces a recorded human approval before S3.
 
-Rule 1 is the load-bearing one. It means a pile of 1s can never average away a single 2 in a dangerous dimension: a one-line change to a permission check scores `security: 2`, total 2, and still classifies LARGE + HIGH-RISK. Without it, "autonomous" degrades into "approval-bypass". This is asserted by name in `scripts/conductor/work-record-test.js` — *a security-relevant change is LARGE and HIGH-RISK even when every other score is 0*.
+Rule 1 is the load-bearing one. It means a pile of 1s can never average away a single 2 in a dangerous dimension: a one-line change to a permission check scores `security: 2`, total 2, and still classifies LARGE + HIGH-RISK. Without it, "autonomous" degrades into "approval-bypass". This is asserted by name in `skills/goal-to-pr-execution/scripts/work-record-test.js` — *a security-relevant change is LARGE and HIGH-RISK even when every other score is 0*.
 
 Classification deliberately ignores file count and diff size. Those correlate with effort, not with consequence, and consequence is what the gate is for. See [ADR-0002](decisions/ADR-0002-risk-vector-classification.md).
 
@@ -112,7 +116,7 @@ Required sections scale with size: MICRO needs three, LARGE needs nine. A MICRO 
 
 ## Documentation lifecycle
 
-`scripts/conductor/check-docs.js` enforces, repository-wide:
+`skills/goal-to-pr-execution/scripts/check-docs.js` enforces, repository-wide:
 
 - **Link integrity** — every relative markdown link resolves. 86 files, currently clean.
 - **Size policy** — 500 lines, matching the limit `docs/skill-anatomy.md` already states but never enforced. Every existing file passes today, so the rule costs nothing to adopt and catches the next regression.
@@ -154,14 +158,20 @@ The one structural consequence: because upstream's `scripts/validate-commands.js
 Everything above is checkable:
 
 ```bash
-node scripts/validate-skills.js                    # upstream: skill structure
-node scripts/validate-commands.js                  # upstream: command parity
-node scripts/run-evals.js --min-rank1 80           # upstream: trigger routing
-node --test scripts/run-evals-test.js              # upstream: eval runner
-node --test scripts/conductor/work-record-test.js  # 35 invariant tests
-node scripts/conductor/validate-work-records.js    # work records
-node scripts/conductor/check-docs.js               # links, size, freshness, drift
+# upstream's own gates, re-run unchanged
+node scripts/validate-skills.js                    # skill structure
+node scripts/validate-commands.js                  # command parity
+node scripts/run-evals.js --min-rank1 80           # trigger routing
+node --test scripts/run-evals-test.js              # eval runner
+
+# ships with the skill
+node --test skills/goal-to-pr-execution/scripts/work-record-test.js  # 35 invariant tests
+node --test skills/goal-to-pr-execution/scripts/portability-test.js  # the install-and-run path
+node skills/goal-to-pr-execution/scripts/validate-work-records.js    # work records
+node skills/goal-to-pr-execution/scripts/check-docs.js               # links, size, freshness, drift
+
+# governs this fork's claims
 node scripts/conductor/check-support-claims.js     # evidence-backed claims
 ```
 
-CI runs all eight on every push and pull request.
+CI runs all nine on every push and pull request.

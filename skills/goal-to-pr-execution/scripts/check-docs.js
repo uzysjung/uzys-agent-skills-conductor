@@ -2,18 +2,22 @@
 /**
  * check-docs.js
  *
- * CLI for Conductor's documentation lifecycle gate. Rules live in
- * scripts/conductor/lib/doc-governance.js; this file walks the repository,
- * asks git which anchors have moved, prints the report, and sets the exit code.
+ * CLI for the documentation lifecycle gate. Rules live in
+ * ./lib/doc-governance.js; this file walks the repository, asks git which
+ * anchors have moved, prints the report, and sets the exit code.
  *
  * This is the deterministic half of "keep the documentation current". A prompt
  * instruction cannot bind four different agents; a script that fails CI can.
  *
+ * Ships inside skills/goal-to-pr-execution/ so that installing the skill
+ * installs the gate. It targets the repository at the current working
+ * directory, never the directory it happens to live in. See ADR-0006.
+ *
  * Fork-owned file — no upstream equivalent, so it never conflicts on merge.
  *
- * Usage:
- *   node scripts/conductor/check-docs.js              # full check
- *   node scripts/conductor/check-docs.js --links-only # skip freshness/drift
+ * Usage, from the root of the repository being checked:
+ *   node skills/goal-to-pr-execution/scripts/check-docs.js              # full check
+ *   node skills/goal-to-pr-execution/scripts/check-docs.js --links-only # skip freshness/drift
  *
  * Exit codes: 0 = all clear, 1 = one or more errors
  */
@@ -52,6 +56,18 @@ function resolveRoot(argv) {
 }
 
 // ─── Config ──────────────────────────────────────────────────────────────────
+
+/**
+ * Where the starter config sits, expressed relative to wherever the user is
+ * standing. Derived from __dirname rather than hardcoded, so the hint is
+ * correct whether this skill was cloned, installed as a plugin, or copied into
+ * .agents/skills/ by the skills CLI — three different paths, one true answer.
+ */
+function templateHint() {
+  const abs = path.join(__dirname, '..', 'templates', 'doc-governance.json');
+  const rel = path.relative(process.cwd(), abs);
+  return rel.startsWith('..') ? abs : rel;
+}
 
 function loadConfig(root) {
   const configPath = path.join(root, 'conductor', 'doc-governance.json');
@@ -160,10 +176,14 @@ function main() {
   console.log(`repository: ${ROOT}`);
 
   if (!cfg) {
+    // Say exactly how to turn the gate on, and point at the copy that shipped
+    // with this script rather than at a repository the reader may not have.
+    // An unconfigured gate exits 0, and a pass that checked nothing is the
+    // most expensive kind of green.
     console.log(
       `No conductor/doc-governance.json under ${ROOT} — this project has no documentation ` +
-      `gate configured, so there is nothing to check. Copy one from the Conductor repository ` +
-      `to enable it.`
+      `gate configured, so nothing was checked. Enable it with:\n\n` +
+      `    mkdir -p conductor && cp ${templateHint()} conductor/doc-governance.json\n`
     );
     console.log('0 markdown file(s) checked — 0 error(s) — PASSED');
     process.exit(0);

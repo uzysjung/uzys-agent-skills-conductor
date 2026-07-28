@@ -3,7 +3,7 @@
 <!-- conductor:doc
 owner: uzysjung
 last_verified: 2026-07-28
-verified_by: node scripts/conductor/check-docs.js
+verified_by: node skills/goal-to-pr-execution/scripts/check-docs.js
 verified_at_sha: ecdfe27
 anchors:
   - .github/workflows/conductor-checks.yml
@@ -30,7 +30,7 @@ Baseline at the time this policy was written: fork and upstream were identical a
 3. Create `conductor/upstream-sync-<upstream-sha-12>`.
 4. `git merge --no-ff` with `rerere.enabled`.
 5. On conflict, **commit the conflict markers** so the pull request shows exactly what collided, rather than discarding one side.
-6. Run every gate — upstream's four and Conductor's four — each with `continue-on-error` so the report is complete rather than truncated at the first failure.
+6. Run every gate — upstream's four and Conductor's five — each with `continue-on-error` so the report is complete rather than truncated at the first failure. The `Gate verdict` step then consumes all nine outcomes and fails the job, because `continue-on-error` exists to make the report complete, not to make failures optional.
 7. Scan upstream's new content for capabilities that now duplicate Conductor's.
 8. Push the branch and open a **draft** pull request carrying the SHAs, the commit list, the changed-file summary, and a review checklist.
 9. Stop. No merge, no force push.
@@ -43,9 +43,10 @@ git switch -c conductor/upstream-sync-$(git rev-parse --short=12 upstream/main)
 git -c rerere.enabled=true merge --no-ff upstream/main
 node scripts/validate-skills.js && node scripts/validate-commands.js
 node --test scripts/run-evals-test.js && node scripts/run-evals.js --min-rank1 80
-node --test scripts/conductor/work-record-test.js
-node scripts/conductor/validate-work-records.js
-node scripts/conductor/check-docs.js
+node --test skills/goal-to-pr-execution/scripts/work-record-test.js
+node --test skills/goal-to-pr-execution/scripts/portability-test.js
+node skills/goal-to-pr-execution/scripts/validate-work-records.js
+node skills/goal-to-pr-execution/scripts/check-docs.js
 node scripts/conductor/check-support-claims.js
 ```
 
@@ -58,6 +59,8 @@ Conflicts are rare by construction because the two sides touch disjoint paths.
 | Upstream | `skills/` (the original 24), `references/`, `docs/`, `agents/`, `commands/`, `.claude/`, `.gemini/`, `hooks/`, `scripts/*.js`, `scripts/lib/`, `evals/` (except the Conductor case and fixture), `README.md`, `AGENTS.md`, `CLAUDE.md`, `.github/workflows/test-plugin-install.yml` | **Always take upstream.** Conductor modifies none of these, so there is nothing to preserve |
 | Fork | `conductor/`, `scripts/conductor/`, `works/`, `skills/goal-to-pr-execution/`, `evals/cases/goal-to-pr-execution.json`, `evals/fixtures/goal-to-pr-execution/`, `.github/workflows/conductor-*.yml` | **Always keep ours.** Upstream has no file at any of these paths |
 | Generated | `conductor/SUPPORT-MATRIX.md` | Never resolve by hand — re-run `check-support-claims.js --write` |
+
+`skills/goal-to-pr-execution/` is fork-owned in full, `scripts/` and `templates/` included: since [ADR-0006](decisions/ADR-0006-enforcement-ships-inside-the-skill.md) the skill carries the gates it names. Upstream owns every *other* directory under `skills/`, so the boundary inside that tree is one directory name — which is also the only way upstream could collide here, by creating a skill of the same name. The duplication scan watches for it.
 
 ## The seven outcomes, and what to do
 

@@ -3,11 +3,11 @@
 <!-- conductor:doc
 owner: uzysjung
 last_verified: 2026-07-28
-verified_by: node --test scripts/conductor/work-record-test.js
+verified_by: node --test skills/goal-to-pr-execution/scripts/work-record-test.js
 verified_at_sha: 7829ffd
 anchors:
-  - scripts/conductor/lib/work-record.js
-  - scripts/conductor/work-record-test.js
+  - skills/goal-to-pr-execution/scripts/lib/work-record.js
+  - skills/goal-to-pr-execution/scripts/work-record-test.js
 -->
 
 **Status:** Accepted · 2026-07-28
@@ -69,4 +69,4 @@ None — no prior classification scheme existed. Records created before this ADR
 
 ## Upstream synchronization implications
 
-None. The rules live entirely in `scripts/conductor/lib/work-record.js`, a fork-owned file with no upstream counterpart. Upstream has no notion of work size, so there is nothing to conflict with, and nothing upstream can change that alters this derivation.
+None. The rules live entirely in `skills/goal-to-pr-execution/scripts/lib/work-record.js`, a fork-owned file with no upstream counterpart. Upstream has no notion of work size, so there is nothing to conflict with, and nothing upstream can change that alters this derivation.

@@ -24,6 +24,7 @@ Conductor officially supports four agents. Every other agent whose files appear 
 | Capability | Claude Code | Codex | OpenCode | Antigravity |
 |---|---|---|---|---|
 | Deterministic enforcement (work records, doc drift, support claims) | `VERIFIED` | `VERIFIED` | `VERIFIED` | `VERIFIED` |
+| Enforcement scripts are present and runnable after a skills-CLI install | `VERIFIED` | `VERIFIED` | `VERIFIED` | `VERIFIED` |
 | Portable skill installed into a project by the skills CLI | `VERIFIED` | `VERIFIED` | `VERIFIED` | `VERIFIED` |
 | Agent actually discovers and loads the installed skill at runtime | `DOCUMENTED_ONLY` | `DOCUMENTED_ONLY` | `DOCUMENTED_ONLY` | `DOCUMENTED_ONLY` |
 | Links from a skill to the repository's shared references/ resolve after install | `UNSUPPORTED` | `UNSUPPORTED` | `UNSUPPORTED` | `UNSUPPORTED` |
@@ -45,10 +46,21 @@ Conductor's guarantees are enforced by Node scripts and CI, never by agent hooks
 
 | Agent | Status | Evidence or source |
 |---|---|---|
-| Claude Code | `VERIFIED` | `node scripts/conductor/validate-work-records.js` exit 0; `node --test scripts/conductor/work-record-test.js` 35/35 pass; `node scripts/conductor/check-docs.js` exit 0. Agent-independent by construction — plain Node, no agent API. |
+| Claude Code | `VERIFIED` | `node skills/goal-to-pr-execution/scripts/validate-work-records.js` exit 0; `node --test skills/goal-to-pr-execution/scripts/work-record-test.js` 35/35 pass; `node skills/goal-to-pr-execution/scripts/check-docs.js` exit 0. Agent-independent by construction — plain Node, no agent API. |
 | Codex | `VERIFIED` | Same commands, same exit codes. The scripts read files and run git; they never call an agent, so agent identity cannot change the result. |
 | OpenCode | `VERIFIED` | Same commands, same exit codes. The scripts read files and run git; they never call an agent, so agent identity cannot change the result. |
 | Antigravity | `VERIFIED` | Same commands, same exit codes. The scripts read files and run git; they never call an agent, so agent identity cannot change the result. |
+
+### Enforcement scripts are present and runnable after a skills-CLI install
+
+What this row claims is presence and runnability, nothing more. Whether a given agent chooses to run the gates is a different question, answered by the skill-changes-behaviour row. Uniform across agents because the gates are plain Node with no agent API, and because the CLI installs the same directory for all four. See ADR-0006.
+
+| Agent | Status | Evidence or source |
+|---|---|---|
+| Claude Code | `VERIFIED` | `node --test skills/goal-to-pr-execution/scripts/portability-test.js` 8/8 pass. It copies the skill into .agents/skills/<name>/ of a scratch git repository, symlinks .claude/skills/<name> at it as the CLI does, and runs validate-work-records.js through that symlink: exit 0, reporting on the scratch repository rather than on Conductor. |
+| Codex | `VERIFIED` | Same test, same .agents/skills/<name>/ layout Codex loads from. Directory copying was measured against the real CLI first: installing upstream idea-refine alone produced .agents/skills/idea-refine/scripts/idea-refine.sh at mode 755 (GAP-ANALYSIS F5b). |
+| OpenCode | `VERIFIED` | Same test, same .agents/skills/<name>/ layout OpenCode scans. Directory copying measured against the real CLI (GAP-ANALYSIS F5b). |
+| Antigravity | `VERIFIED` | Same test, same .agents/skills/<name>/ layout Antigravity documents as its workspace skill path. Directory copying measured against the real CLI (GAP-ANALYSIS F5b). |
 
 ### Portable skill installed into a project by the skills CLI
 
@@ -74,7 +86,7 @@ Deliberately separated from the row above. Files landing in the right directory 
 
 ### Links from a skill to the repository's shared references/ resolve after install
 
-This is a real, reproducible defect in the skills-CLI install path, not a theoretical risk. It affects all four agents identically because none of them receives the files.
+This is a real, reproducible defect in the skills-CLI install path, not a theoretical risk. It affects all four agents identically because none of them receives the files. It does not affect goal-to-pr-execution: that skill keeps its scripts and templates inside its own directory, which the CLI does copy (GAP-ANALYSIS F5b). The defect is in where upstream puts supporting files, not in the installer alone.
 
 | Agent | Status | Evidence or source |
 |---|---|---|

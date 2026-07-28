@@ -1,6 +1,6 @@
 {
   "$comment": [
-    "Configuration for scripts/conductor/check-docs.js — Conductor's documentation lifecycle gate.",
+    "Configuration for skills/goal-to-pr-execution/scripts/check-docs.js — the documentation lifecycle gate.",
     "Fork-owned. Upstream (addyosmani/agent-skills) has no equivalent file, so this never conflicts on merge.",
     "",
     "Scope boundary, deliberately drawn: link checking and the size policy apply repository-wide because",
@@ -14,14 +14,17 @@
     "conductor/"
   ],
   "$governedExemptComment": [
-    "Templates are copied verbatim into new work records, so they must not carry a conductor:doc",
-    "block of their own — it would travel into every record and go stale there. SUPPORT-MATRIX.md is",
-    "generated; its freshness is guaranteed by the drift check in check-support-claims.js instead."
+    "SUPPORT-MATRIX.md is generated; its freshness is guaranteed by the drift check in",
+    "check-support-claims.js instead of by a block a person would have to maintain.",
+    "",
+    "The work-record templates used to need an entry here for a different reason — they are copied",
+    "verbatim into new records, so a conductor:doc block would travel into every record and go stale",
+    "there. They now live under skills/goal-to-pr-execution/templates/ so that installing the skill",
+    "installs them (ADR-0006), which puts them outside 'governed' by construction. Exempting a file",
+    "is a weaker answer than it not qualifying in the first place."
   ],
   "governedExempt": [
     "conductor/doc-governance.json",
-    "conductor/templates/WORK.md",
-    "conductor/templates/LOG.md",
     "conductor/SUPPORT-MATRIX.md"
   ],
   "linkCheckExclude": [

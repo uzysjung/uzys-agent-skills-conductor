@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 /**
- * work-record-test.js — unit tests for the Conductor work-record rules.
+ * work-record-test.js — unit tests for the work-record rules.
  *
- * Run: node --test scripts/conductor/work-record-test.js
+ * Run: node --test skills/goal-to-pr-execution/scripts/work-record-test.js
+ *
+ * Ships beside the rules it tests, so an installed skill can prove its own
+ * gate works rather than asking the reader to trust it. See ADR-0006.
  *
  * These tests are the executable form of the invariants stated in
  * conductor/ARCHITECTURE.md. Each one names the invariant it protects, so a

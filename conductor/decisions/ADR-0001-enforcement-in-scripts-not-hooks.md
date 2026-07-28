@@ -3,7 +3,7 @@
 <!-- conductor:doc
 owner: uzysjung
 last_verified: 2026-07-28
-verified_by: node scripts/conductor/check-docs.js
+verified_by: node skills/goal-to-pr-execution/scripts/check-docs.js
 verified_at_sha: 0e73da5
 anchors:
   - hooks/hooks.json
@@ -28,7 +28,9 @@ So the mechanism most people reach for first already fails for three of four tar
 
 ## Decision
 
-Every Conductor guarantee is implemented as a zero-dependency Node script under `scripts/conductor/`, invoked by CI and runnable by hand. Conductor adds **no agent hooks at all**, and no Conductor guarantee may depend on one.
+Every Conductor guarantee is implemented as a zero-dependency Node script, invoked by CI and runnable by hand. Conductor adds **no agent hooks at all**, and no Conductor guarantee may depend on one.
+
+Which directory those scripts live in is a separate question, settled later by [ADR-0006](ADR-0006-enforcement-ships-inside-the-skill.md): the gates a project needs in order to use the skill ship inside `skills/goal-to-pr-execution/scripts/`, and the gate that validates this fork's own support claims stays in `scripts/conductor/`. Nothing in this decision depends on the answer — a script is a script wherever it sits.
 
 Where an agent-specific hook would improve the experience, it may be added later strictly as *fast feedback* for a rule that a script already enforces — never as the rule itself.
 
@@ -64,6 +66,6 @@ None. No existing behaviour changes; the scripts are additive. Existing `hooks/`
 
 This ADR anchors the *evidence* for its claim — the one wired hook, the plugin manifest that ships none, and the workflow that runs the scripts — rather than the scripts themselves. Editing a script's internals does not weaken "enforcement lives in scripts", so anchoring at them would have reported drift on every unrelated change.
 
-Minimal by construction. All new code is under `scripts/conductor/`, a directory upstream does not have. No upstream script is modified, so an upstream change to `scripts/validate-skills.js` or `scripts/lib/skill-lint.js` merges without conflict.
+Minimal by construction. All new code sits under `scripts/conductor/` or `skills/goal-to-pr-execution/scripts/`, neither of which upstream has. No upstream script is modified, so an upstream change to `scripts/validate-skills.js` or `scripts/lib/skill-lint.js` merges without conflict.
 
 The one coupling: CI. Conductor's checks are added as a **separate workflow file** (`.github/workflows/conductor-checks.yml`) rather than as steps inside upstream's `test-plugin-install.yml`, so upstream edits to its own workflow never conflict with ours.

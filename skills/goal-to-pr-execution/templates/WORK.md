@@ -1,6 +1,9 @@
 ---
 id: YYYY-MM-DD-short-slug
 status: draft
+# STANDARD against the all-zero vector below is a contradiction, and the
+# validator rejects it on purpose: a record you have not classified must not
+# validate. Score the risk, then set this to whatever `--freeze` derives.
 size: STANDARD
 owner: your-handle
 opened: YYYY-MM-DD

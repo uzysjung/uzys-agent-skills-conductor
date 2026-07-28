@@ -1,11 +1,11 @@
 ---
 id: 2026-07-28-portable-enforcement-scripts
-status: ready
+status: in-progress
 size: STANDARD
 owner: uzysjung
 opened: 2026-07-28
-baseline_frozen_at: 2026-07-28T04:34:00Z
-baseline_hash: 84cdc74fa9c85abf
+baseline_frozen_at: 2026-07-28T04:45:45Z
+baseline_hash: e9b417f94676b6f2
 approval:
   required: false
   granted_by:
@@ -62,32 +62,32 @@ an install carries the guarantees rather than a description of them.
 
 | id | criterion | verify command | status | attempts |
 |----|-----------|----------------|--------|----------|
-| AC1 | Every work-record invariant still holds at the new path | `node --test skills/goal-to-pr-execution/scripts/work-record-test.js` | pending | 0 |
-| AC2 | Work records validate when the validator is run from inside the skill | `node skills/goal-to-pr-execution/scripts/validate-work-records.js` | pending | 0 |
-| AC3 | Links, size, freshness, and anchors pass — every relocated anchor resolves | `node skills/goal-to-pr-execution/scripts/check-docs.js` | pending | 0 |
-| AC4 | The retained support-claim gate is unaffected by the split | `node scripts/conductor/check-support-claims.js` | pending | 0 |
-| AC5 | No live reference points at a moved script's old path | `grep -rn --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=works -e scripts/conductor/validate-work-records -e scripts/conductor/check-docs -e scripts/conductor/work-record-test -e scripts/conductor/lib/ . ; test $? -eq 1` | pending | 0 |
-| AC6 | Upstream's skill validator accepts the enlarged skill directory | `node scripts/validate-skills.js` | pending | 0 |
-| AC7 | Routing does not regress below the floor | `node scripts/run-evals.js --min-rank1 80` | pending | 0 |
-| AC8 | A skills-CLI install carries the scripts and the gates run there | `node --test skills/goal-to-pr-execution/scripts/portability-test.js` | pending | 0 |
+| AC1 | Every work-record invariant still holds at the new path | `node --test skills/goal-to-pr-execution/scripts/work-record-test.js` | pass | 1 |
+| AC2 | Work records validate when the validator is run from inside the skill | `node skills/goal-to-pr-execution/scripts/validate-work-records.js` | pass | 1 |
+| AC3 | Links, size, freshness, and anchors pass — every relocated anchor resolves | `node skills/goal-to-pr-execution/scripts/check-docs.js` | pass | 2 |
+| AC4 | The retained support-claim gate is unaffected by the split | `node scripts/conductor/check-support-claims.js` | pass | 1 |
+| AC5 | No live reference points at a moved script's old path | `grep -rn --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=works -e scripts/conductor/validate-work-records -e scripts/conductor/check-docs -e scripts/conductor/work-record-test -e scripts/conductor/lib/work-record -e scripts/conductor/lib/doc-governance . ; test $? -eq 1` | pass | 2 |
+| AC6 | Upstream's skill validator accepts the enlarged skill directory | `node scripts/validate-skills.js` | pass | 1 |
+| AC7 | Routing does not regress below the floor | `node scripts/run-evals.js --min-rank1 80` | pass | 1 |
+| AC8 | A skills-CLI install carries the scripts and the gates run there | `node --test skills/goal-to-pr-execution/scripts/portability-test.js` | pass | 2 |
 
 ## Affected documentation
 
 | document | status | note |
 |---|---|---|
-| skills/goal-to-pr-execution/SKILL.md | pending | commands, and the disclosure note now describes the opposite situation |
-| conductor/INDEX.md | pending | anchors, gate commands, machine-readable sources |
-| conductor/ARCHITECTURE.md | pending | anchors, layer diagram, ownership table, gate commands |
-| conductor/GAP-ANALYSIS.md | pending | the relocation hypothesis becomes a fact with evidence |
-| conductor/BACKLOG.md | pending | the accepted limitation this work closes |
-| conductor/UPSTREAM-SYNC.md | pending | manual gate commands and the ownership table |
-| conductor/doc-governance.json | pending | forkOwned and governedExempt paths |
-| conductor/decisions/ADR-0001-enforcement-in-scripts-not-hooks.md | pending | the enforcement directory it names |
-| conductor/decisions/ADR-0002-risk-vector-classification.md | pending | anchors |
-| conductor/decisions/ADR-0006-portable-enforcement.md | pending | new — the decision and the retained-path split |
-| conductor/support-matrix.json | pending | evidence re-established at the new paths |
-| .github/workflows/conductor-checks.yml | pending | gate invocation paths |
-| .github/workflows/conductor-upstream-sync.yml | pending | gate invocation paths |
+| skills/goal-to-pr-execution/SKILL.md | updated | commands, and the disclosure note now describes the opposite situation |
+| conductor/INDEX.md | updated | anchors, gate commands, machine-readable sources |
+| conductor/ARCHITECTURE.md | updated | anchors, layer diagram, ownership table, gate commands |
+| conductor/GAP-ANALYSIS.md | updated | the relocation hypothesis becomes a fact with evidence |
+| conductor/BACKLOG.md | updated | the accepted limitation this work closes |
+| conductor/UPSTREAM-SYNC.md | updated | manual gate commands and the ownership table |
+| conductor/doc-governance.json | updated | forkOwned and governedExempt paths |
+| conductor/decisions/ADR-0001-enforcement-in-scripts-not-hooks.md | updated | the enforcement directory it names |
+| conductor/decisions/ADR-0002-risk-vector-classification.md | updated | anchors |
+| conductor/decisions/ADR-0006-enforcement-ships-inside-the-skill.md | updated | new — the decision and the retained-path split |
+| conductor/support-matrix.json | updated | evidence re-established at the new paths |
+| .github/workflows/conductor-checks.yml | updated | gate invocation paths |
+| .github/workflows/conductor-upstream-sync.yml | updated | gate invocation paths |
 | works/2026-07-28-conductor-p0-foundation/ | not-needed | sealed history — it records the paths that were actually run then, and editing it would break the seal it exists to hold |
 | README.md, CLAUDE.md, docs/ | not-needed | upstream-owned; none mentions a Conductor path |
 
@@ -101,3 +101,4 @@ An installation that already copied the skill keeps working: it holds its own co
 
 | date | what changed | why | approved by |
 |---|---|---|---|
+| 2026-07-28 | AC5's command narrowed: the pattern `scripts/conductor/lib/` became `…/lib/work-record` and `…/lib/doc-governance` | The original matched `scripts/conductor/lib/support-matrix.js`, which deliberately did not move, so the criterion reported three correct references as stale ones. The criterion was wrong, not the tree | uzysjung |
