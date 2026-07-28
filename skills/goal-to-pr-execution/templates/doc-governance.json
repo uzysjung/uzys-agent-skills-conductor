@@ -1,0 +1,62 @@
+{
+  "$comment": [
+    "Starter configuration for check-docs.js. Copy this to conductor/doc-governance.json at the",
+    "root of your repository; without it the documentation gate reports that it is unconfigured",
+    "and exits 0, which is a pass that proves nothing.",
+    "",
+    "Draw the scope boundary deliberately. Link checking and the size policy are objective and",
+    "cheap, so they run repository-wide. Freshness metadata is demanded only of paths under",
+    "'governed' — requiring a conductor:doc block in files you do not own guarantees conflicts",
+    "you cannot legally resolve.",
+    "",
+    "Delete this $comment block once you have adapted the file; it is documentation, not config."
+  ],
+
+  "maxLines": 500,
+  "maxLinesExempt": [],
+
+  "$governedComment": [
+    "Path prefixes whose documents must carry a <!-- conductor:doc --> block naming an owner, a",
+    "runnable verification command, the commit verified against, and the code paths described.",
+    "Start narrow. A prefix you cannot keep current is worse than one you never claimed."
+  ],
+  "governed": [
+    "docs/"
+  ],
+
+  "$governedExemptComment": [
+    "Exact paths inside a governed prefix that must NOT carry a block. Two cases justify an entry:",
+    "templates copied verbatim into new files (the block would travel and go stale there), and",
+    "generated files whose freshness is already guaranteed by whatever regenerates them."
+  ],
+  "governedExempt": [],
+
+  "$linkCheckExcludeComment": [
+    "Removed from the walk entirely, so no check reports on them. '.agents/' and '.claude/' hold",
+    "skills installed from elsewhere: you did not write them and cannot fix them, so failing your",
+    "build on their contents would be someone else's bug arriving as yours."
+  ],
+  "linkCheckExclude": [
+    "node_modules/",
+    ".git/",
+    ".agents/",
+    ".claude/",
+    "works/"
+  ],
+
+  "$indexPathComment": [
+    "A document that must link to every governed document, so the index cannot silently fall",
+    "behind. Starts as null deliberately: a missing index is a hard failure, and shipping a",
+    "default that points at a file a fresh project does not have means following the setup",
+    "instruction turns the build red immediately. Set it once you have an index to enforce."
+  ],
+  "indexPath": null,
+
+  "$forkOwnedComment": [
+    "Paths you own and may edit. The size policy is an ERROR here and a WARNING everywhere else,",
+    "so a file you inherited cannot turn your build red with no legal repair."
+  ],
+  "forkOwned": [
+    "docs/"
+  ]
+}
