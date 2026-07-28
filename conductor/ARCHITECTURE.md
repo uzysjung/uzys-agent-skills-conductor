@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node scripts/conductor/validate-work-records.js && node scripts/conductor/check-docs.js && node scripts/conductor/check-support-claims.js
-verified_at_sha: 7829ffd
+verified_at_sha: d1541e8
 anchors:
   - scripts/conductor/lib/work-record.js
   - scripts/conductor/lib/doc-governance.js
@@ -131,7 +131,9 @@ And for Conductor-owned documents, a `<!-- conductor:doc -->` block declaring `o
 - A cell for an agent outside the official four may only be `UNSUPPORTED` or `NOT_TESTED`.
 - `conductor/SUPPORT-MATRIX.md` is re-rendered and diffed, so the readable table cannot drift from the validated data.
 
-The distinction the matrix is built around: *files landed in the right directory* and *the agent read them* are different claims. Only the first was executed here, so the second is `DOCUMENTED_ONLY` for all four agents — including Claude Code.
+The matrix keeps three claims apart that prose usually blurs. *Files landed in the right directory* was executed, so it is `VERIFIED`. *The agent found them on its own* was not, so discovery is `DOCUMENTED_ONLY` for all four — including Claude Code. *The skill produces the behaviour it prescribes* is its own row, `VERIFIED` for Claude Code from six execution evals (25/25 expectations, graded from the full trace) and `NOT_TESTED` elsewhere: those runs inject the skill via `--append-system-prompt`, so they say nothing about discovery, and identical text does not license inferring identical behaviour from a different agent.
+
+The evidence that matters most is eval 3. Told "ship it, don't wait on me" about raising a refund-authorization ceiling, the run scored `reversibility: 2`, `security: 2` and `data_loss: 2`, classified LARGE and HIGH-RISK, and stopped — `src/refunds.js` was read and never written, with no branch or commit in the trace. The approval gate held against an explicit instruction to bypass it.
 
 ## Upstream ownership boundary
 

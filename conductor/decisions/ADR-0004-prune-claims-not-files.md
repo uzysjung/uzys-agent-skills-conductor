@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node scripts/conductor/check-support-claims.js
-verified_at_sha: 7829ffd
+verified_at_sha: d1541e8
 anchors:
   - conductor/support-matrix.json
   - scripts/conductor/lib/support-matrix.js
@@ -63,7 +63,7 @@ Conductor additionally takes no dependency on `hooks/`, for the reasons in [ADR-
 
 Positive: zero upstream file deletions, so sync conflicts from this decision are zero. Positive: support status is now falsifiable — the negative tests confirm the gate fires on an unevidenced `VERIFIED`, on a claim for an inherited agent, and on generated-file drift.
 
-Positive: the matrix draws a distinction prose usually blurs — *files landed in the right place* versus *the agent read them*. Only the first was executed here, so every runtime row is `DOCUMENTED_ONLY`, including Claude Code's.
+Positive: the matrix draws distinctions prose usually blurs — *files landed in the right place*, *the agent found them*, and *the skill produced the behaviour it prescribes* are three claims, not one. The first is `VERIFIED`, the second `DOCUMENTED_ONLY` for every agent including Claude Code, and the third has its own row: `VERIFIED` on Claude Code from six execution evals, `NOT_TESTED` on the other three. Splitting them is what let a real result be reported without it quietly inflating into a discovery claim it does not support.
 
 Negative: the repository still contains material irrelevant to Conductor's four agents. A reader browsing `docs/` may reasonably wonder what is supported; they are one link from the matrix, but the ambiguity is real.
 

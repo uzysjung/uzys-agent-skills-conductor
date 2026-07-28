@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node scripts/conductor/check-docs.js && node scripts/conductor/check-support-claims.js
-verified_at_sha: 7829ffd
+verified_at_sha: d1541e8
 anchors:
   - skills/goal-to-pr-execution/SKILL.md
   - scripts/conductor/lib/work-record.js
@@ -56,7 +56,7 @@ Each row: what is missing, what exists today, what Conductor does, and how likel
 | **Append-only evidence log** | Absent | `LOG.md`, enforced against the previously committed version as a prefix | **None** — new file |
 | **Documentation drift detection** | No doc-lint in CI at all. PR **#426** added Markdown link/anchor validation and was **closed** as disproportionate maintenance | `check-docs.js`: links, 500-line size policy, freshness metadata, commit-recency drift | **None on files.** Precedent says upstream would decline it; that is why it ships fork-owned |
 | **Machine-checked support matrix** | Prose only. Issue **#370** asked for one; PR **#384** implemented a docs version and was **closed** because a second hand-maintained structure would itself drift | JSON as the single source, markdown **generated** and diffed in CI, `VERIFIED` requires evidence | **None on files.** The generated-artifact design answers exactly the objection that closed #384 |
-| **Verified four-agent support** | CI exercises Claude Code only; README advertises "70+ agents" | Every runtime row is `DOCUMENTED_ONLY`; only what was executed is `VERIFIED` | **None** — new file |
+| **Verified four-agent support** | CI exercises Claude Code only; README advertises "70+ agents" | Discovery stays `DOCUMENTED_ONLY` everywhere; a separate row records that the skill's *behaviour* is `VERIFIED` on Claude Code (6 evals, 25/25) and `NOT_TESTED` elsewhere | **None** — new file |
 | **npx installation** | Delegated to a third-party CLI with the defects in F5–F8; issue **#361** open, maintainer has chosen not to patch around it | Documented honestly; the gap is named rather than papered over | **None** |
 | **Skill behaviour eval** | Strong: 3 tiers, CI-enforced minimums, routing floor | Reused unchanged; one new case file with six behavioural scenarios | **None** — new case file |
 
@@ -64,7 +64,8 @@ Each row: what is missing, what exists today, what Conductor does, and how likel
 
 Things that need an experiment before they can be asserted.
 
-- **H1 — Runtime discovery on Codex, OpenCode, and Antigravity.** File placement is verified (F5, F10); the agents reading those files is documented, not executed. Needs a container per agent running a real invocation. Until then the matrix says `DOCUMENTED_ONLY`, including for Claude Code.
+- **H1 — Runtime discovery on Codex, OpenCode, and Antigravity.** File placement is verified (F5, F10); the agents reading those files is documented, not executed. Needs a container per agent running a real invocation. Until then the matrix says `DOCUMENTED_ONLY`, including for Claude Code — the behavioural evals inject the skill rather than letting it be discovered, so they do not close this.
+- **H1b — Behaviour on Codex, OpenCode, and Antigravity.** Now measured on Claude Code: six execution evals, 25/25 expectations, including the HIGH-RISK case halting against an explicit "don't wait on me". The same six cases need running under `codex exec`, `opencode run` and `agy -p` before the row moves off `NOT_TESTED` for them.
 - **H2 — Antigravity command adapter.** Blocked by F12: no published on-disk contract. Any adapter written today would be a guess. Needs Antigravity docs to publish a workflow file format.
 - **H3 — Upstream acceptance of any of this.** The rejection record is consistent: lifecycle-orchestrator skills closed as duplicating `using-agent-skills` (**#326**, **#250**), maintainer position "orchestration lives in commands here" (**#57**), doc-validator closed (**#426**), support matrix closed (**#384**), work-record proposals frozen (**#237**). **The evidence says every major Conductor component would be declined upstream today.** Conductor is therefore a fork-owned harness, and this PR targets the fork.
 - **H4 — A first-party bootstrap installer.** Justified by F5–F8 (the CLI cannot install `references/`, so skill links break). Needs an npm package name and a publish decision, both of which are the repository owner's to make. Deferred, not rejected.
