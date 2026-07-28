@@ -63,3 +63,21 @@ command: `bash works/2026-07-28-fork-readme/verify-root-readme-untouched.sh`
 exit: 0
 result: PASS
 notes: README.md byte-identical to 7829ffd, and the fork's front page exists at .github/README.md.
+
+## 2026-07-28T12:40:00Z — E11 — review — -
+command: `-`
+exit: 0
+result: FAIL
+notes: An adversarial necessity audit of the whole fork returned a finding against this record: the support-claim scanner matches an English verb BEFORE the agent name, and Korean puts the verb last. Verified directly — "Conductor는 Cursor를 완전히 지원합니다." appended to README.ko.md produced 0 error(s), PASSED. AC3 passed because its fixture appended an English sentence to a Korean file, so it proved the file was in the scanned set and was read as proving the file was guarded. Membership in a list is not protection.
+
+## 2026-07-28T12:52:00Z — E12 — build — -
+command: `bash works/2026-07-28-fork-readme/verify-readme-is-scanned.sh`
+exit: 0
+result: PASS
+notes: Matcher now tries both word orders, with Korean verbs and negations added. The negation window needed a lead as well as a tail, and finding that exposed a pre-existing false positive: "Conductor does not support Cursor" was flagged, because the negation sits before the verb and the lazy match starts at it. That is the single most common honest disclaimer in this repository, and a gate that flags honest disclaimers gets worked around. Fixture rewritten as a bilingual table with disclaimers on both sides — 10 probes.
+
+## 2026-07-28T12:58:00Z — E13 — verify — AC3
+command: `bash works/2026-07-28-fork-readme/verify-readme-is-scanned.sh`
+exit: 0
+result: PASS
+notes: 10/10. Proven to bite by mutation rather than asserted: dropping the name-then-verb direction fails 4 probes (every Korean claim), dropping the negation lead fails 1 (the English disclaimer). One case is deliberately left failing and recorded as B16 rather than tuned away — "never claimed to support Windsurf" puts its negation 27 characters from the name, and widening the window until my own examples pass is how a heuristic ends up working only on its own examples.

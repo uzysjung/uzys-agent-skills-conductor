@@ -43,19 +43,54 @@ const GENERATED_BY = 'node scripts/conductor/check-support-claims.js';
  * four", where the disclaimer contains the verb and an unrelated path contains
  * the name. A checker that fires on correct prose trains people to ignore it.
  */
-const SUPPORT_VERB = String.raw`\b(?:supports?|supported|works with|compatible with|tested (?:on|with|against)|verified (?:on|with|against))\b`;
+// Per language, deliberately. A heuristic over prose cannot be language-agnostic,
+// so every language the fork publishes in needs its verbs here — and until they
+// are added, that language's documents are inside the scan but invisible to it.
+// See BACKLOG B16.
+const SUPPORT_VERB = String.raw`(?:\b(?:supports?|supported|works with|compatible with|tested (?:on|with|against)|verified (?:on|with|against))\b` +
+  String.raw`|지원(?:합니다|하며|하고|한다|됩니다|된다|됨|함)?|호환(?:됩니다|된다|성)?|검증(?:되었|됨|했)|테스트(?:되었|됨|했))`;
 const CLAIM_WINDOW = 30;
 
+/**
+ * Characters either side of the matched span still searched for a disclaimer.
+ * Both are needed, and for opposite languages. English puts the negation before
+ * the verb — "Conductor does not support Cursor" — and the lazy match starts at
+ * the verb, so without the lead the single most common honest disclaimer in this
+ * repository reads as a claim. Korean attaches it after — "Cursor를 지원하지
+ * 않습니다" — and the match ends at the verb, so without the tail the same thing
+ * happens in the other direction.
+ */
+const NEGATION_LEAD = 16;
+const NEGATION_TAIL = 12;
+
 /** Words that turn a nearby support verb into a disclaimer rather than a claim. */
-const NEGATION = /\b(?:not|never|no longer|outside|beyond|other than|rather than|excluding|unsupported|does not|do not|without)\b/i;
+const NEGATION = /(?:\b(?:not|never|no longer|outside|beyond|other than|rather than|excluding|unsupported|does not|do not|without)\b|하지 않|되지 않|미지원|아닙니다|아니다|없습니다|제외)/i;
 
 function claimsSupportFor(line, name) {
   const escaped = name.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
-  const re = new RegExp(`${SUPPORT_VERB}[^.]{0,${CLAIM_WINDOW}}?\\b${escaped}\\b`, 'i');
-  const m = line.match(re);
-  if (!m) return false;
-  // A disclaimer anywhere in the matched span defuses it.
-  return !NEGATION.test(m[0]);
+
+  // Both orders, because word order is a property of the language rather than of
+  // the claim. English puts the verb first ("supports Cursor"); Korean puts it
+  // last ("Cursor를 지원합니다"). Matching only verb-then-name meant a Korean
+  // sentence could assert support for an unsupported agent and pass — which is
+  // exactly what happened to README.ko.md: the file was in the scanned set and
+  // the scan could not read it.
+  const patterns = [
+    new RegExp(`${SUPPORT_VERB}[^.]{0,${CLAIM_WINDOW}}?\\b${escaped}\\b`, 'i'),
+    new RegExp(`\\b${escaped}\\b[^.]{0,${CLAIM_WINDOW}}?${SUPPORT_VERB}`, 'i'),
+  ];
+
+  for (const re of patterns) {
+    const m = line.match(re);
+    if (!m) continue;
+    // A disclaimer near the claim defuses it, on either side — see the constants.
+    const span = line.slice(
+      Math.max(0, m.index - NEGATION_LEAD),
+      m.index + m[0].length + NEGATION_TAIL
+    );
+    if (!NEGATION.test(span)) return true;
+  }
+  return false;
 }
 
 function fail(msg) {

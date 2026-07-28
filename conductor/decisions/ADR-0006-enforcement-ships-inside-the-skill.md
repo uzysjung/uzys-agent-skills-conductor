@@ -46,7 +46,8 @@ scripts/conductor/
   check-support-claims.js           validates conductor/support-matrix.json,
                                     regenerates SUPPORT-MATRIX.md and diffs it,
                                     and scans this fork's own prose — including
-                                    .github/README.md — for claims beyond it
+                                    .github/README.md, in English and Korean —
+                                    for claims beyond it
   lib/support-matrix.js
   support-matrix-test.js            the rules above, unit-tested
 ```

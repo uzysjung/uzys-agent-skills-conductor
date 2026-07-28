@@ -42,29 +42,56 @@ if ! ( cd "$TMP" && node "$TMP/scripts/conductor/check-support-claims.js" ) >/de
 fi
 echo "  ok        baseline: the unmodified copy passes"
 
-# An agent that is inherited from upstream and explicitly not supported here.
-CLAIM='Conductor fully supports Cursor for every capability in this table.'
+# Each probe: expected exit · file · sentence.
+#
+# The claims are written in the language of the file they go into, which is the
+# whole point. An earlier version of this fixture appended an ENGLISH claim to
+# README.ko.md and passed — proving only that the file was in the scanned set,
+# while a reader took it to mean the Korean document was guarded. It was not:
+# the matcher looked for a support verb BEFORE the agent name, and Korean puts
+# the verb last. The audit that found it is why the probes below are a table
+# rather than one sentence, and why the disclaimers are here too — a gate that
+# flags honest disclaimers gets worked around, which is the same failure as one
+# that misses claims.
+PROBES="
+1|.github/README.md|Conductor fully supports Cursor for every capability in this table.
+1|.github/README.md|Cursor is fully supported here.
+1|.github/README.md|Tested on Windsurf as well.
+0|.github/README.md|Conductor does not support Cursor.
+0|.github/README.md|Cursor is not supported.
+1|.github/README.ko.md|Conductor는 Cursor를 완전히 지원합니다.
+1|.github/README.ko.md|Windsurf와 호환됩니다.
+1|.github/README.ko.md|Copilot에서 검증되었습니다.
+0|.github/README.ko.md|Conductor는 Cursor를 지원하지 않습니다.
+0|.github/README.ko.md|Cursor는 미지원입니다.
+"
 
-for f in .github/README.md .github/README.ko.md; do
-  cp "$TMP/$f" "$TMP/keep.md"
-  printf '\n%s\n' "$CLAIM" >> "$TMP/$f"
+printf '%s\n' "$PROBES" | while IFS='|' read -r want file sentence; do
+  [ -n "${want:-}" ] || continue
+
+  cp "$TMP/$file" "$TMP/keep.md"
+  printf '\n%s\n' "$sentence" >> "$TMP/$file"
 
   OUT="$( cd "$TMP" && node "$TMP/scripts/conductor/check-support-claims.js" 2>&1 )"
   CODE=$?
+  cp "$TMP/keep.md" "$TMP/$file"
 
-  if [ "$CODE" = 0 ]; then
-    echo "  FAILED    $f — a false support claim was added and the gate still passed"
-    fail=1
-  elif ! printf '%s' "$OUT" | grep -qF "$f"; then
-    echo "  FAILED    $f — the gate failed but never named this file"
-    printf '%s' "$OUT" | sed 's/^/            /'
-    fail=1
+  if [ "$want" = 1 ] && [ "$CODE" = 0 ]; then
+    echo "  FAILED    a false claim was published unchecked: $sentence"
+    echo "fail" >> "$TMP/failures"
+  elif [ "$want" = 1 ] && ! printf '%s' "$OUT" | grep -qF "$file"; then
+    echo "  FAILED    the gate fired but never named $file: $sentence"
+    echo "fail" >> "$TMP/failures"
+  elif [ "$want" = 0 ] && [ "$CODE" != 0 ]; then
+    echo "  FAILED    an honest disclaimer was flagged as a claim: $sentence"
+    echo "fail" >> "$TMP/failures"
   else
-    echo "  ok        $f is scanned — a false claim in it fails the gate, by name"
+    [ "$want" = 1 ] && verb='caught' || verb='allowed'
+    printf '  ok        %-7s %s\n' "$verb" "$sentence"
   fi
-
-  cp "$TMP/keep.md" "$TMP/$f"
 done
+
+[ -f "$TMP/failures" ] && fail=1
 
 echo ""
 if [ "$fail" -eq 0 ]; then

@@ -72,7 +72,7 @@ node skills/goal-to-pr-execution/scripts/check-docs.js                  # links,
 node scripts/conductor/check-support-claims.js                          # evidence-backed claims, front page included
 ```
 
-The fork's front page is [`.github/README.md`](../.github/README.md) ([한국어](../.github/README.ko.md)), not the root `README.md` — GitHub resolves `.github/` first, so upstream's README stays byte-identical and this fork still has something to say on arrival. Both are inside the support-claim scan.
+The fork's front page is [`.github/README.md`](../.github/README.md) ([한국어](../.github/README.ko.md)), not the root `README.md` — GitHub resolves `.github/` first, so upstream's README stays byte-identical and this fork still has something to say on arrival. Both are inside the support-claim scan, which reads English and Korean — see [ADR-0004](decisions/ADR-0004-prune-claims-not-files.md) for why that is a list rather than a rule, and B16 for what it still misses.
 
 Upstream's own gates still apply and are re-run in `.github/workflows/conductor-checks.yml`:
 
