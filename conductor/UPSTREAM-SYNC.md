@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node skills/goal-to-pr-execution/scripts/check-docs.js
-verified_at_sha: c280583
+verified_at_sha: fc40330
 anchors:
   - .github/workflows/conductor-checks.yml
   - .github/workflows/conductor-upstream-sync.yml
@@ -22,6 +22,14 @@ upstream  https://github.com/addyosmani/agent-skills.git                (read-on
 **`gh` resolves to upstream here, not to this fork.** `gh repo set-default --view` reports `addyosmani/agent-skills`, so a bare `gh pr view 1` reads *upstream's* pull request #1 and answers confidently about the wrong repository. Pass `--repo uzysjung/uzys-agent-skills-conductor` to every `gh pr` and `gh run` call, or the state you read is someone else's.
 
 Baseline at the time this policy was written: fork and upstream were identical at `7829ffd90d973b6325f5f12f1b1226dcace74443` — 0 ahead, 0 behind, empty diff.
+
+## Merging in this repository
+
+**Never squash.** Eleven governed documents record a `verified_at_sha` as their verification provenance — the commit their `verified_by` command was actually re-run against. Squashing a pull request replaces those commits with one new commit, so every citation dangles at once. Nothing catches it: `check-docs.js` treats an unresolvable SHA as a *warning*, because the ordinary cause is a shallow clone rather than a rewritten history. Merge commits, always. [`works/2026-07-28-merge-policy-note/verify-provenance.sh`](../works/2026-07-28-merge-policy-note/verify-provenance.sh) checks every citation still resolves and is reachable from the default branch; run it after any history-altering operation.
+
+Rebase merges are equally unsafe, for the same reason and for the reasons in [ADR-0005](decisions/ADR-0005-merge-not-rebase-for-upstream-sync.md).
+
+**Head branches are deleted automatically on merge** (`deleteBranchOnMerge`). That is right for sync branches, which ADR-0005 calls disposable, and for feature branches whose commits survive in the merge. It is wrong for a branch something *else* points at — a tag, a document, an evidence citation. Pin such a state with an annotated tag before merging, never with a branch: `portability-evidence-2026-07-28` exists for exactly that reason. Note that the skills CLI resolves `/tree/<ref>` only for branch and tag names, splitting at the first slash, and rejects a commit SHA outright — so a tag is the only durable ref it will install from.
 
 ## How a sync runs
 
