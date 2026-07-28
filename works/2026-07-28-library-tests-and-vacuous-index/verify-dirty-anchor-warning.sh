@@ -2,21 +2,24 @@
 # The dirty-anchor warning must fire for the *first* file git reports, not only
 # for the rest of them.
 #
-# `git status --porcelain` prefixes every line with a two-character status field,
-# so an ordinary modified file arrives as " M path". check-docs.js reads paths
-# with line.slice(3) — correct — but its git helper trims the whole output first,
-# which strips the leading space of line one only. The first path in every run
-# therefore parsed as "ithub/workflows/..." and matched no anchor, and the
-# warning for it was silently dropped. Every other line was unaffected, which is
-# why the gate looked like it worked.
+# `git status --porcelain` prefixes every entry with a two-character status
+# field, so an unstaged modification arrives as " M path". check-docs.js reads
+# paths at offset 3 — correct — but its git helper trimmed the whole output
+# first, which strips the leading space of entry one only. That entry then
+# parsed from the wrong offset: " M .github/workflows/…" was read as
+# "github/workflows/…", matched no anchor, and its warning was silently
+# dropped. Every other entry was unaffected, which is why the gate looked like
+# it worked. A run whose leading entry is *staged* loses nothing, and neither
+# does any CI run, since CI checks out a clean tree — so this was a defect
+# nothing but a local run could ever have shown.
 #
 # That warning is the one that says "committing the anchors without re-stamping
 # turns this into a failure" — so the file it was dropped for is exactly the file
 # whose next commit fails CI with no prior notice. It was found while checking
 # why ADR-0001 stayed quiet about an anchor it names that was plainly modified.
 #
-# The scratch repository below has exactly one dirty file, so that file *is*
-# line one, and the bug reproduces with nothing else in the way.
+# The scratch repository below has exactly one dirty file, and it is unstaged,
+# so that file *is* entry one and the bug reproduces with nothing in the way.
 #
 # Run from the repository root. Exit 0 = the warning fired.
 

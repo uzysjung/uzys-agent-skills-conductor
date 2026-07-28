@@ -135,3 +135,51 @@ command: `bash works/2026-07-28-library-tests-and-vacuous-index/verify-dirty-anc
 exit: 0
 result: PASS
 notes: The warning fires for porcelain line one. The same fix is visible in this repository: the run at E10 reported six documents and the run at E13 reported seven, ADR-0001 being the one that had been silently dropped.
+
+## 2026-07-28T09:10:00Z — E22 — review — -
+command: `-`
+exit: 0
+result: INFO
+notes: Four independent read-only reviewers, one lens each — rule correctness, test falsifiability, adoption and CI, documentation fact-checking. No BLOCKER. No HIGH in the shipped rules. Three HIGH in my own work: two tests that cannot fail, and one false sentence. The falsifiability reviewer ran 41 mutations beyond the eleven in the fixture and 35 survived.
+
+## 2026-07-28T09:14:00Z — E23 — review — -
+command: `-`
+exit: 0
+result: FAIL
+notes: HIGH 1 — the mutation harness scored a SyntaxError as a caught mutation, because any non-zero exit counted. So "eleven rules, all caught" was worth less than it read. HIGH 2 — the legend test computed its expected value from STATUS_MEANING, so every status description could be replaced with 'x' and stay green. HIGH 3 — ARCHITECTURE claimed "the three unit-test files are checked for being load-bearing"; the fixture never touches work-record.js, which is B10's whole subject.
+
+## 2026-07-28T09:18:00Z — E24 — review — -
+command: `-`
+exit: 0
+result: FAIL
+notes: MEDIUM, and a regression I introduced: checkIndex could not tell "this project governs nothing" from "the governed prefixes no longer match anything". Reproduced end-to-end — rename docs/ to documentation/ without touching the config and the gate governs zero documents forever while printing PASSED. That is the failure check-docs.js names in its own comment, reintroduced at a narrower point. My justification prose was also wrong: the shipped starter ships indexPath null, so the newcomer I claimed it failed never reached the check at all.
+
+## 2026-07-28T09:22:00Z — E25 — review — -
+command: `-`
+exit: 0
+result: FAIL
+notes: MEDIUM — portability-test.js load-checks only the scripts SKILL.md names, so none of the three shipped test files was checked, and its converse scan matched one string literal. Proven by mutation: a shipped file given a relative require three levels up left the suite at 8/8 and CI green while every real install broke. MEDIUM — parseStatusPaths did not undo git's C-quoting, so paths with spaces or non-ASCII bytes lost the same warning regardless of position; pre-existing, but the new docstring stated a complete contract that did not mention it. MEDIUM — renderMatrix threw on a capability shape lintMatrix reports politely.
+
+## 2026-07-28T09:55:00Z — E26 — build — -
+command: `bash works/2026-07-28-library-tests-and-vacuous-index/mutation-proof.sh`
+exit: 1
+result: FAIL
+notes: Added `node --check` to the harness so a mutation whose file no longer parses cannot be scored. The first thing it did was reject one of the eleven mutations already in the file — the oversize-policy one left a dangling `else`. It had been counted as caught since it was written. The guard found a hole in its own evidence on its first run, which is the only kind of proof worth having.
+
+## 2026-07-28T10:20:00Z — E27 — build — -
+command: `node --test skills/goal-to-pr-execution/scripts/doc-governance-test.js`
+exit: 0
+result: PASS
+notes: 48 tests, up from 41. checkIndex now separates the three reasons it can have no subject and warns on the ambiguous one; parseStatusPaths reads `-z` so spaces and non-ASCII survive; the index path is normalized before self-exclusion. New tests pin what review showed unpinned: the anchors list ending at the next key, both regexes' anchoring, the size boundary at exactly maxLines.
+
+## 2026-07-28T10:26:00Z — E28 — build — -
+command: `node --test scripts/conductor/support-matrix-test.js`
+exit: 0
+result: PASS
+notes: 29 tests, up from 25. STATUS_MEANING and every agent label pinned by literal value rather than against themselves; the separator row's column count, the evidence column's source/note fallback, and a cells-less capability rendering instead of throwing.
+
+## 2026-07-28T10:32:00Z — E29 — build — -
+command: `node --test skills/goal-to-pr-execution/scripts/portability-test.js`
+exit: 0
+result: PASS
+notes: 9 tests. Every relative require in every shipped .js is now resolved against the install rather than matched against one string. Verified it bites by reproducing the reviewer's mutation — it failed, naming the file and the specifier. Its first run also caught its own comment, which had spelled the example require out literally; the same trap the needle-assembly next door exists for.

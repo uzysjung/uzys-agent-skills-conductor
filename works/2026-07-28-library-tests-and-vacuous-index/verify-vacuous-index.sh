@@ -124,8 +124,10 @@ git -C "$TMP" add -A
 git -C "$TMP" commit -qm 'add the index'
 
 run_gate
-expect 'C  one governed document, index present -> passes' \
-       0 'PASSED'
+# "— PASSED" and not "PASSED": the bare word also matches "PASSED WITH
+# WARNINGS", so a future change that introduced a warning here would slip by.
+expect 'C  one governed document, index present -> passes cleanly' \
+       0 '0 error(s), 0 warning(s) — PASSED'
 
 echo ""
 if [ "$fail" -eq 0 ]; then

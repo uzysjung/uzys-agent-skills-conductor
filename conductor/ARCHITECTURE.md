@@ -131,7 +131,9 @@ And for Conductor-owned documents, a `<!-- conductor:doc -->` block declaring `o
 
 **Drift is detected by commit recency**, not by a hand-maintained SHA: an anchor whose last commit is newer than the document's last commit is stale, and stale fails CI. Changing code and its documentation in one commit produces no drift, which is exactly the behaviour worth rewarding. `verified_at_sha` is kept as auditable provenance, not as the drift mechanism — keeping a hand-written SHA current is precisely the bookkeeping that rots.
 
-**Every governed document must be reachable from the index — unless nothing is governed.** A name mentioned in prose does not count; the link has to resolve, because the point of an index is that a reader can get there from here. The exception is not a softening: with zero governed documents the rule guarantees reachability for nobody, so demanding the file is a check with no subject. It failed the one person most likely to meet it — someone who had just copied the starter configuration and had not written a governed document yet. The rule lives in `doc-governance.js` rather than in the CLI so that both halves of that sentence are unit-tested (BACKLOG B12).
+**Every governed document must be reachable from the index.** A name mentioned in prose does not count; the link has to resolve, because the point of an index is that a reader can get there from here.
+
+The rule stands down where it has no subject, and *why* it has no subject decides how loudly. No governed paths configured: silent — nothing was ever claimed. The index is the only governed document: silent — it need not list itself. Governed paths configured that match **no** documents: a **warning**, because a project that has not written its first document and one whose governed directory was renamed out from under its config look identical here, and passing the second in silence turns the gate into one that checks zero documents forever. The first version of this change skipped all three alike; review caught it, and the fix is that the ambiguous case is now the one that speaks. The rule lives in `doc-governance.js` rather than in the CLI so that each branch is unit-tested (BACKLOG B12).
 
 ## Support claims are data, not prose
 
@@ -170,16 +172,18 @@ node --test scripts/run-evals-test.js              # eval runner
 
 # ships with the skill
 node --test skills/goal-to-pr-execution/scripts/work-record-test.js     # 35 invariant tests
-node --test skills/goal-to-pr-execution/scripts/doc-governance-test.js  # 41 documentation-rule tests
+node --test skills/goal-to-pr-execution/scripts/doc-governance-test.js  # 48 documentation-rule tests
 node --test skills/goal-to-pr-execution/scripts/portability-test.js     # the install-and-run path
 node skills/goal-to-pr-execution/scripts/validate-work-records.js       # work records
 node skills/goal-to-pr-execution/scripts/check-docs.js                  # links, size, freshness, drift, index
 
 # governs this fork's claims
-node --test scripts/conductor/support-matrix-test.js  # 25 support-claim tests
+node --test scripts/conductor/support-matrix-test.js  # 29 support-claim tests
 node scripts/conductor/check-support-claims.js        # evidence-backed claims
 ```
 
 CI runs all eleven on every push and pull request.
 
-The three unit-test files are checked for being load-bearing rather than merely green: [`works/2026-07-28-library-tests-and-vacuous-index/mutation-proof.sh`](../works/2026-07-28-library-tests-and-vacuous-index/mutation-proof.sh) breaks eleven rules on purpose, one at a time, in a scratch copy, and requires a test to notice each one. It runs the unmutated copy first, so a green result cannot come from a broken harness. A test that cannot fail proves nothing and looks exactly like one that can — this fork has shipped two of those already.
+**Two of the three unit-test files are checked for being load-bearing rather than merely green.** [`works/2026-07-28-library-tests-and-vacuous-index/mutation-proof.sh`](../works/2026-07-28-library-tests-and-vacuous-index/mutation-proof.sh) breaks 23 rules on purpose, one at a time, in a scratch copy, and requires some check — a unit test for most, a shell fixture for the two that live in the CLI — to notice each. It runs the unmutated copy first so a green result cannot come from a broken harness, and it refuses to score a mutation whose file no longer parses, because a `SyntaxError` fails every suite for a reason that has nothing to do with the rule. `work-record.js` is **not** covered; that gap is B10.
+
+A test that cannot fail proves nothing and looks exactly like one that can. This fork has shipped three of those now: two shape-only assertions during the relocation, and one legend check that computed its expected value from the module it was testing.

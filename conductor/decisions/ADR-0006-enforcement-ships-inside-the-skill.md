@@ -34,6 +34,7 @@ skills/goal-to-pr-execution/
   scripts/validate-work-records.js  ─┐
   scripts/check-docs.js              │ the gates SKILL.md names
   scripts/work-record-test.js        │ and the tests that prove them
+  scripts/doc-governance-test.js     │
   scripts/lib/work-record.js         │
   scripts/lib/doc-governance.js     ─┘
   scripts/portability-test.js       proves the above survives an install
@@ -44,6 +45,7 @@ skills/goal-to-pr-execution/
 scripts/conductor/
   check-support-claims.js           validates conductor/support-matrix.json
   lib/support-matrix.js
+  support-matrix-test.js            the rules above, unit-tested
 ```
 
 The boundary is a question, not a habit: **would a project that installed only this skill need this file?** A work record is the skill's own artifact, so its validator travels. Conductor's claims about which of four agents it has actually tested are meaningless in someone else's repository, so that validator does not.
@@ -72,7 +74,7 @@ Every relocated script already resolved its target repository from the working d
 
 ## Consequences
 
-Positive: an install carries the guarantees rather than a description of them. Verified two ways, because neither alone is enough. Once with the real CLI against this fork — 10 files installed, gates run from the copy, 35/35 from the install. And on every CI run by `portability-test.js`, which *reproduces* the copy into a scratch repository rather than performing it.
+Positive: an install carries the guarantees rather than a description of them. Verified two ways, because neither alone is enough. Once with the real CLI against this fork — all 10 files the skill held at the time installed, gates run from the copy, 35/35 from the install. And on every CI run by `portability-test.js`, which *reproduces* the copy into a scratch repository rather than performing it.
 
 The distinction is the coverage boundary. A change made **here** that breaks the install-and-run path fails CI. A change made **in the skills CLI** to how it copies a skill breaks installs while the test stays green, because the test imitates the CLI rather than invoking it. That gap is tracked as B11 in [BACKLOG.md](../BACKLOG.md) and closing it needs a scheduled job that installs from the network.
 
@@ -84,7 +86,9 @@ Negative: the skill directory grows from one file to eleven. Upstream's `idea-re
 
 Negative: enforcement now has two homes, so every future script needs the boundary question answered rather than a default followed. Stated as a rule above, and as a row in the ownership table, so the answer is written down rather than remembered.
 
-Neutral: `scripts/conductor/` is now three files — the support-claim gate, its rules, and the unit tests for those rules. Small, but it is the right size for what it does: it governs this fork's claims, and this fork's claims are a small thing. The boundary question answered itself for the test file, which is the sign the rule is a real one — `support-matrix-test.js` validates claims about four named agents against a JSON file no adopting project has, so it stays out of the skill for exactly the reason the gate it tests does.
+Neutral: `scripts/conductor/` is now three files — the support-claim gate, its rules, and the unit tests for those rules. Small, but it is the right size for what it does: it governs this fork's claims, and this fork's claims are a small thing.
+
+The boundary question answered itself for the test file, which is the sign the rule is a real one. Note *which* answer, though: `support-matrix-test.js` reads no file and needs no `conductor/` directory — it builds every fixture in memory and passes in a bare directory that is not even a git repository. It stays out of the skill because the **policy it tests** is fork-owned: "Conductor supports exactly these four agents, and a claim about any of them must cite evidence" is a rule about this repository, so a project that installed only the skill would be running a gate over a policy it has not adopted. The rule is "would a project that installed only this skill *need* this file", not "does the file open one of ours" — the first review of this change misread the second for the first, and the misreading survives only in ADRs, where it becomes the precedent for the next boundary call.
 
 ## Migration implications
 

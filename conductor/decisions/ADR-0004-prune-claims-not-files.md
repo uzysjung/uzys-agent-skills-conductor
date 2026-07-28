@@ -69,6 +69,8 @@ Negative: the repository still contains material irrelevant to Conductor's four 
 
 Negative: the prose scanner is a heuristic. It matches support verbs near an inherited agent's name and can be evaded by rephrasing. It is a guard rail, not a proof — the authoritative gate is the JSON schema check.
 
+Note on the coupling this decision rests on: requiring a citation and *publishing* it are two separate pieces of code, and until the rules were unit-tested nothing held them together. `lintMatrix` refuses a `DOCUMENTED_ONLY` cell with no `source`, while `renderMatrix` decides whether that `source` reaches the page — and a mutation dropping it from the evidence column survived every check. Both halves are now pinned by test, because a gate that enforces a citation into a document that never shows it is enforcing nothing a reader can use.
+
 ## Migration implications
 
 None. No file is removed or moved, so nothing that works today stops working. Anyone using the inherited setup guides is unaffected.

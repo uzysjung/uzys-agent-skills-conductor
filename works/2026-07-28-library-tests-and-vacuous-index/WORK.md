@@ -4,7 +4,7 @@ status: in-progress
 size: STANDARD
 owner: uzysjung
 opened: 2026-07-28
-baseline_frozen_at: 2026-07-28T06:12:00Z
+baseline_frozen_at: 2026-07-28T08:12:00Z
 baseline_hash: 5ba2cc8522e36e3f
 approval:
   required: false
@@ -98,6 +98,7 @@ library, gains a test, and only then changes.
 | conductor/decisions/ADR-0005-…md | re-stamped | anchors `conductor-upstream-sync.yml`, which gained two gate steps. Nothing it argues changed; provenance re-run and re-recorded |
 | conductor/decisions/ADR-0001-…md | re-stamped | anchors `conductor-checks.yml`, which gained two gate steps. It is also the document that exposed the porcelain defect: it stayed quiet about that anchor when every other document spoke up |
 | skills/goal-to-pr-execution/SKILL.md | not-needed | its Verification section is the checklist a reader runs to close a work record. Unit tests are not on it — `work-record-test.js` is not either — so adding one would change what the reader is told to do |
+| skills/…/templates/doc-governance.json | updated | after review: its `$indexPathComment` told adopters that setting `indexPath` early turns the build red, which this change made untrue. That file is copied into their repository and is exactly where they decide |
 
 ## Rollback
 
@@ -115,4 +116,4 @@ what would tell you the old behaviour had returned.
 
 | date | what changed | why | approved by |
 |---|---|---|---|
-| 2026-07-28 | Out of scope narrowed from "any change to how drift behaves" to "any change to how drift is *specified*", and AC7 added | Writing the drift tests turned up a defect in the mechanism, not a disagreement about the rule: `check-docs.js` trims the whole `git status --porcelain` output before reading it, which strips the leading space of line one only, so the **first** dirty file every run parses as a path that matches nothing and its warning is dropped. Reproduced in isolation in `verify-dirty-anchor-warning.sh`, which fails before the fix. Shipping a test suite that asserts "the dirty-anchor warning works" over a gate that drops one of them would make this work's own claim false — and the dropped warning is precisely the one that says the next commit will fail CI | uzysjung |
+| 2026-07-28 | Out of scope narrowed from "any change to how drift behaves" to "any change to how drift is *specified*", and AC7 added | Writing the drift tests turned up a defect in the mechanism, not a disagreement about the rule: `check-docs.js` trims the whole `git status --porcelain` output before reading it, which strips the leading space of entry one only, so a leading **unstaged** entry parses as a path that matches nothing and its warning is dropped. Reproduced in isolation in `verify-dirty-anchor-warning.sh`, which fails before the fix. Shipping a test suite that asserts "the dirty-anchor warning works" over a gate that drops one of them would make this work's own claim false — and the dropped warning is precisely the one that says the next commit will fail CI | uzysjung |

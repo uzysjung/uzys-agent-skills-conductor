@@ -14,7 +14,7 @@ anchors:
 
 Conductor is a fork of [`addyosmani/agent-skills`](https://github.com/addyosmani/agent-skills) that adds autonomous goal-to-PR execution, size-adaptive workflow routing, and an enforced documentation lifecycle.
 
-`check-docs.js` fails when a governed document is missing from this index, so this file cannot silently fall behind. In a project that governs nothing, the rule says so and stands down rather than demanding an index nobody could use.
+`check-docs.js` fails when a governed document is missing from this index, so this file cannot silently fall behind. Where the rule has no subject it stands down and prints why — and where "no subject" is ambiguous, because the configured governed paths match nothing at all, it warns instead of passing quietly.
 
 ## Start here
 
@@ -86,4 +86,4 @@ node scripts/run-evals.js --min-rank1 80
 - 500 lines maximum, repository-wide. Over that, split, index, or archive — do not summarise the content away.
 - Governed documents carry a `<!-- conductor:doc -->` block naming an owner, a **runnable** verification command, the commit verified against, and the code paths they describe.
 - Drift is detected by commit recency: an anchor last committed after its document is stale, and stale fails CI. Updating code and prose in one commit produces no drift.
-- Every governed document must be reachable from this index by a link that resolves — a name mentioned in prose is not a route. The rule stands down, loudly, when a project governs nothing at all: an index that guarantees reachability for zero documents is a check with no subject.
+- Every governed document must be reachable from this index by a link that resolves — a name mentioned in prose is not a route. The rule stands down where it would guarantee reachability for nobody: no governed paths configured, or the index being the only governed document. When governed paths *are* configured and match nothing, it warns rather than standing down silently — that case cannot be told apart from a config whose paths were renamed away.

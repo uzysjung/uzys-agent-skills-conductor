@@ -13,9 +13,13 @@
  * wrong one would do.
  *
  * Stays in scripts/conductor/ rather than inside the skill, for the same reason
- * the gate it tests does: it validates *this fork's* claims about four named
- * agents against conductor/support-matrix.json, a file no adopting project has.
- * See ADR-0006.
+ * the gate it tests does — but note which reason. This file reads nothing from
+ * disk and runs fine in a bare directory; what is fork-owned is the *policy*.
+ * "Conductor supports exactly these four agents, and any claim about one of
+ * them must cite evidence" is a rule about this repository, so a project that
+ * installed only the skill would be enforcing a policy it never adopted. The
+ * boundary question is "would a project that installed only this skill need
+ * this file", not "does this file open one of ours". See ADR-0006.
  *
  * Zero dependencies — node:test only.
  */
@@ -79,6 +83,22 @@ test('the status vocabulary is fixed, and every status has a stated meaning', ()
   ]);
   assert.deepStrictEqual(EVIDENCE_REQUIRED, ['VERIFIED', 'PARTIAL']);
   assert.deepStrictEqual(Object.keys(STATUS_MEANING).sort(), [...STATUSES].sort());
+});
+
+test('what each status means is pinned by value, not by its own definition', () => {
+  // These strings are the published contract: they are what a reader consults
+  // to decide how much a cell is worth. Asserting them against STATUS_MEANING
+  // itself — which is what the legend test used to do, and what a shape check
+  // still does — passes for any text at all, including two statuses swapping
+  // meanings. The distinctions worth guarding are "executed here" versus
+  // "the vendor says so" versus "no claim".
+  assert.deepStrictEqual(STATUS_MEANING, {
+    VERIFIED: 'Executed here and observed to work; evidence cited.',
+    PARTIAL: 'Works with a stated limitation; evidence cites what was and was not observed.',
+    DOCUMENTED_ONLY: "The vendor's documentation describes it; Conductor has not executed it.",
+    UNSUPPORTED: 'Known not to work, or deliberately out of scope.',
+    NOT_TESTED: 'No claim. Not executed, not inferred.',
+  });
 });
 
 test('exactly the statuses that assert something working require evidence', () => {
@@ -260,6 +280,14 @@ const RENDERABLE = matrix({
       label: 'Documentation gate',
       cells: { 'claude-code': { status: 'PARTIAL', evidence: 'links only, drift unchecked' } },
     },
+    {
+      id: 'discovery',
+      label: 'Discovery',
+      cells: {
+        'claude-code': { status: 'DOCUMENTED_ONLY', source: 'code.claude.com/docs/skills' },
+        codex: { status: 'UNSUPPORTED', note: 'deliberately out of scope' },
+      },
+    },
   ],
 });
 
@@ -288,8 +316,11 @@ test('a capability with no cell for an agent renders as NOT_TESTED, never as bla
 });
 
 test('agent ids render as the names people use, and an unknown id renders as itself', () => {
-  const out = render();
-  assert.match(out, /\| Claude Code \| `VERIFIED` \|/);
+  // Every label pinned by value. Only "Claude Code" was asserted before, so
+  // `codex: 'Codex'` could have become anything — including another agent's
+  // name, in a table whose entire purpose is saying which agent was tested.
+  const header = render().split('\n').find(l => l.startsWith('| Capability |'));
+  assert.strictEqual(header, '| Capability | Claude Code | Codex | OpenCode | Antigravity |');
 
   const odd = renderMatrix(
     matrix({
@@ -299,6 +330,13 @@ test('agent ids render as the names people use, and an unknown id renders as its
     { generatedBy: 'cmd' }
   );
   assert.match(odd, /\| Capability \| some-new-agent \|/);
+});
+
+test('the separator row has one column per agent, or the table stops being a table', () => {
+  const lines = render().split('\n');
+  const headerAt = lines.findIndex(l => l.startsWith('| Capability |'));
+  // 4 official agents + the capability column = 5 cells.
+  assert.strictEqual(lines[headerAt + 1], '|---|---|---|---|---|');
 });
 
 test('every status appears in the legend with its meaning', () => {
@@ -313,6 +351,27 @@ test('the evidence section shows the cited evidence, and a dash where there is n
   assert.match(out, /\| Claude Code \| `VERIFIED` \| node validate-work-records\.js exits 0 \|/);
   assert.match(out, /\| Codex \| `NOT_TESTED` \| — \|/);
   assert.ok(out.includes('The frozen baseline and its append-only log.'), 'the capability note was dropped');
+});
+
+test('a cell with no evidence still publishes its source or its note', () => {
+  // The linter *requires* a DOCUMENTED_ONLY cell to cite a source. If the
+  // renderer then drops it, the gate is enforcing a citation into a file that
+  // never shows it — the one thing this document exists to publish.
+  const out = render();
+  assert.match(out, /\| Claude Code \| `DOCUMENTED_ONLY` \| code\.claude\.com\/docs\/skills \|/);
+  assert.match(out, /\| Codex \| `UNSUPPORTED` \| deliberately out of scope \|/);
+});
+
+test('a capability with no cells at all renders rather than throwing', () => {
+  // lintMatrix reports this shape politely; the renderer used to die on it with
+  // a TypeError, so `check-support-claims.js --write` stack-traced on input the
+  // linter had already described in a sentence.
+  const bare = matrix({ capabilities: [{ id: 'x', label: 'X' }] });
+  assert.ok(lint(bare).errors.some(e => /has no cell for official agent/.test(e)));
+
+  const out = renderMatrix(bare, { generatedBy: 'cmd' });
+  assert.match(out, /\| X \| `NOT_TESTED` \| `NOT_TESTED` \| `NOT_TESTED` \| `NOT_TESTED` \|/);
+  assert.match(out, /\| Claude Code \| `NOT_TESTED` \| — \|/);
 });
 
 test('inherited agents are listed with the reason their files are here', () => {
