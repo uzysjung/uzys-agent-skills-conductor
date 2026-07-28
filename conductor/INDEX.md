@@ -4,11 +4,11 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node scripts/conductor/check-docs.js
-verified_at_sha: 7829ffd
+verified_at_sha: ecdfe27
 anchors:
-  - conductor/ARCHITECTURE.md
-  - conductor/GAP-ANALYSIS.md
-  - conductor/UPSTREAM-SYNC.md
+  - scripts/conductor/check-docs.js
+  - scripts/conductor/validate-work-records.js
+  - scripts/conductor/check-support-claims.js
   - conductor/doc-governance.json
 -->
 

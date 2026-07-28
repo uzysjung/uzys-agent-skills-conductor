@@ -4,10 +4,9 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node scripts/conductor/check-docs.js
-verified_at_sha: 7829ffd
+verified_at_sha: ecdfe27
 anchors:
   - .github/workflows/conductor-upstream-sync.yml
-  - conductor/UPSTREAM-SYNC.md
 -->
 
 **Status:** Accepted · 2026-07-28

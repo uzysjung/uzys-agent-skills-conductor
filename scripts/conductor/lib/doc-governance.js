@@ -115,6 +115,7 @@ const REQUIRED_META_FIELDS = ['owner', 'last_verified', 'verified_by', 'verified
  * @param {boolean} input.governed whether the document is required to carry a block
  * @param {boolean} input.forkOwned whether this fork owns the file and may edit it
  * @param {(p: string) => boolean} input.exists  repo-relative existence check
+ * @param {(p: string) => boolean} [input.isGovernedDoc] true when a path is itself a governed document
  * @param {(docPath: string, anchors: string[]) => {stale: string[], dirty: string[]}|null} input.drift
  *        returns anchors last committed *after* the document was last committed
  *        (stale) and anchors with uncommitted edits (dirty), or null when git
@@ -124,7 +125,7 @@ const REQUIRED_META_FIELDS = ['owner', 'last_verified', 'verified_by', 'verified
  * @param {number} input.maxLines
  * @returns {{errors: string[], warnings: string[]}}
  */
-function lintDocument({ relPath, content, governed, forkOwned, exists, drift, shaExists, lineCount, maxLines }) {
+function lintDocument({ relPath, content, governed, forkOwned, exists, isGovernedDoc, drift, shaExists, lineCount, maxLines }) {
   const errors = [];
   const warnings = [];
 
@@ -182,9 +183,25 @@ function lintDocument({ relPath, content, governed, forkOwned, exists, drift, sh
   for (const anchor of meta.anchors) {
     if (!exists(anchor)) {
       errors.push(`anchor "${anchor}" does not exist — the document describes something that is gone`);
-    } else {
-      liveAnchors.push(anchor);
+      continue;
     }
+
+    // Anchors point at code, never at another governed document. A prose-to-prose
+    // anchor cascades: editing one document's wording marks every document that
+    // anchors it stale, even though nothing they describe has changed. It also
+    // detects nothing the link check does not already cover. Learned the hard
+    // way — one capability added to a JSON file turned five documents red in
+    // sequence.
+    if (isGovernedDoc && isGovernedDoc(anchor)) {
+      errors.push(
+        `anchor "${anchor}" is another governed document. Anchor at the code or data this ` +
+        `document describes instead — prose-to-prose anchors cascade on every wording change ` +
+        `and catch nothing the link check misses.`
+      );
+      continue;
+    }
+
+    liveAnchors.push(anchor);
   }
 
   // ── Provenance ────────────────────────────────────────────────────────────

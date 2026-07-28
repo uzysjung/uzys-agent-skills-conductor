@@ -4,11 +4,10 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node scripts/conductor/check-docs.js
-verified_at_sha: 7829ffd
+verified_at_sha: ecdfe27
 anchors:
+  - .github/workflows/conductor-checks.yml
   - .github/workflows/conductor-upstream-sync.yml
-  - conductor/decisions/ADR-0005-merge-not-rebase-for-upstream-sync.md
-  - conductor/ARCHITECTURE.md
 -->
 
 Conductor tracks [`addyosmani/agent-skills`](https://github.com/addyosmani/agent-skills) indefinitely. This document is the operating manual; the reasoning behind merge-over-rebase is in [ADR-0005](decisions/ADR-0005-merge-not-rebase-for-upstream-sync.md).

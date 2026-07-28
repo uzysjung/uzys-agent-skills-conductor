@@ -6,10 +6,10 @@ last_verified: 2026-07-28
 verified_by: node scripts/conductor/check-docs.js && node scripts/conductor/check-support-claims.js
 verified_at_sha: d1541e8
 anchors:
+  - scripts/conductor/check-support-claims.js
   - skills/goal-to-pr-execution/SKILL.md
   - scripts/conductor/lib/work-record.js
   - conductor/support-matrix.json
-  - conductor/ARCHITECTURE.md
 -->
 
 Baseline: this fork was at **exactly** `7829ffd90d973b6325f5f12f1b1226dcace74443`, identical to `upstream/main` — 0 ahead, 0 behind, empty `git diff`. Every local file was therefore a valid primary source for upstream's state.

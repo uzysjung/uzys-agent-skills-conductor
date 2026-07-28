@@ -207,6 +207,10 @@ function main() {
       const maxLines = (cfg.maxLinesExempt || []).includes(rel) ? Infinity : (cfg.maxLines || 500);
       const res = lintDocument({
         relPath: rel, content, governed, forkOwned: isForkOwned(rel), exists: existsRel,
+        // Prose only. `governed` is a path prefix, so it also matches the JSON
+        // data files under conductor/ — and anchoring a document at the data it
+        // describes is exactly right, not the cascade this rule exists to stop.
+        isGovernedDoc: p => p.endsWith('.md') && isGoverned(p),
         drift, shaExists, lineCount, maxLines,
       });
       errors.push(...res.errors);
