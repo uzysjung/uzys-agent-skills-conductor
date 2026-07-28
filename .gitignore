@@ -7,3 +7,8 @@ node_modules/
 .claude/sdd-cache/
 evals/results/
 __pycache__/
+
+# Skills installed by the skills CLI — copies of code that lives elsewhere.
+.agents/skills/
+.claude/skills/
+skills-lock.json
