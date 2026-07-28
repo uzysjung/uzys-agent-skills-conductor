@@ -200,6 +200,54 @@ test('the installed skill points at nothing outside itself', () => {
   });
 });
 
+test('every require in every shipped file resolves inside the install', () => {
+  // The scan above matches one literal path. That was the only thing standing
+  // between an install and a require reaching out of the skill — and review
+  // proved it was exactly one literal wide: a shipped file given a relative
+  // require three levels up, into a directory the install does not carry, left
+  // the portability suite at 8/8 and CI green while every real install broke.
+  //
+  // This resolves instead of matching. It also covers files SKILL.md does not
+  // name, which is where the hole was: the load check above is driven by
+  // SKILL.md, so the three shipped test files were never checked at all.
+  //
+  // The example above is described rather than spelled out on purpose: written
+  // as a literal call, this comment would be the scan's first offender. The
+  // needle-assembly trick next door exists for the same reason.
+  const RELATIVE_REQUIRE = /\brequire\(\s*['"](\.[^'"]*)['"]\s*\)/g;
+
+  withInstall(({ installed }) => {
+    const offenders = [];
+
+    const walk = dir => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const abs = path.join(dir, entry.name);
+        if (entry.isDirectory()) { walk(abs); continue; }
+        if (!entry.isFile() || !entry.name.endsWith('.js')) continue;
+
+        const src = fs.readFileSync(abs, 'utf8');
+        for (const m of src.matchAll(RELATIVE_REQUIRE)) {
+          const target = path.resolve(path.dirname(abs), m[1]);
+          const rel = path.relative(installed, abs);
+
+          if (target !== installed && !target.startsWith(installed + path.sep)) {
+            offenders.push(`${rel} requires ${m[1]}, which resolves outside the install`);
+            continue;
+          }
+          // Inside the install is not enough — it has to be there.
+          if (!fs.existsSync(target) && !fs.existsSync(`${target}.js`) &&
+              !fs.existsSync(path.join(target, 'index.js'))) {
+            offenders.push(`${rel} requires ${m[1]}, which the install does not contain`);
+          }
+        }
+      }
+    };
+    walk(installed);
+
+    assert.deepStrictEqual(offenders, [], offenders.join('\n'));
+  });
+});
+
 // ─── The gates run, and report on the host project ───────────────────────────
 
 test('the work-record gate runs from the install and targets the host project', () => {

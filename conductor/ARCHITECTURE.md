@@ -3,12 +3,14 @@
 <!-- conductor:doc
 owner: uzysjung
 last_verified: 2026-07-28
-verified_by: node skills/goal-to-pr-execution/scripts/validate-work-records.js && node skills/goal-to-pr-execution/scripts/check-docs.js && node scripts/conductor/check-support-claims.js
-verified_at_sha: faea23b
+verified_by: node --test skills/goal-to-pr-execution/scripts/doc-governance-test.js && node --test scripts/conductor/support-matrix-test.js && node skills/goal-to-pr-execution/scripts/validate-work-records.js && node skills/goal-to-pr-execution/scripts/check-docs.js && node scripts/conductor/check-support-claims.js
+verified_at_sha: bc9e83a
 anchors:
   - skills/goal-to-pr-execution/scripts/lib/work-record.js
   - skills/goal-to-pr-execution/scripts/lib/doc-governance.js
+  - skills/goal-to-pr-execution/scripts/doc-governance-test.js
   - scripts/conductor/lib/support-matrix.js
+  - scripts/conductor/support-matrix-test.js
   - skills/goal-to-pr-execution/SKILL.md
   - conductor/support-matrix.json
 -->
@@ -118,7 +120,7 @@ Required sections scale with size: MICRO needs three, LARGE needs nine. A MICRO 
 
 `skills/goal-to-pr-execution/scripts/check-docs.js` enforces, repository-wide:
 
-- **Link integrity** — every relative markdown link resolves. 86 files, currently clean.
+- **Link integrity** — every relative markdown link resolves. Currently clean; the gate prints the count it checked, so this sentence does not have to carry a number that rots.
 - **Size policy** — 500 lines, matching the limit `docs/skill-anatomy.md` already states but never enforced. Every existing file passes today, so the rule costs nothing to adopt and catches the next regression.
 
 And for Conductor-owned documents, a `<!-- conductor:doc -->` block declaring `owner`, `last_verified`, `verified_by`, `verified_at_sha`, and `anchors`.
@@ -128,6 +130,10 @@ And for Conductor-owned documents, a `<!-- conductor:doc -->` block declaring `o
 **Anchors point at code or data, never at another governed document.** A prose-to-prose anchor cascades — reword one document and every document naming it goes stale — while detecting nothing the link check does not already cover. That is enforced, not merely advised, after one capability added to `support-matrix.json` turned five documents red in sequence. The same lesson applies to anchor choice generally: anchor at what a document *claims*, not at everything it mentions.
 
 **Drift is detected by commit recency**, not by a hand-maintained SHA: an anchor whose last commit is newer than the document's last commit is stale, and stale fails CI. Changing code and its documentation in one commit produces no drift, which is exactly the behaviour worth rewarding. `verified_at_sha` is kept as auditable provenance, not as the drift mechanism — keeping a hand-written SHA current is precisely the bookkeeping that rots.
+
+**Every governed document must be reachable from the index.** A name mentioned in prose does not count; the link has to resolve, because the point of an index is that a reader can get there from here.
+
+The rule stands down where it has no subject, and *why* it has no subject decides how loudly. No governed paths configured: silent — nothing was ever claimed. The index is the only governed document: silent — it need not list itself. Governed paths configured that match **no** documents: a **warning**, because a project that has not written its first document and one whose governed directory was renamed out from under its config look identical here, and passing the second in silence turns the gate into one that checks zero documents forever. The first version of this change skipped all three alike; review caught it, and the fix is that the ambiguous case is now the one that speaks. The rule lives in `doc-governance.js` rather than in the CLI so that each branch is unit-tested (BACKLOG B12).
 
 ## Support claims are data, not prose
 
@@ -165,13 +171,19 @@ node scripts/run-evals.js --min-rank1 80           # trigger routing
 node --test scripts/run-evals-test.js              # eval runner
 
 # ships with the skill
-node --test skills/goal-to-pr-execution/scripts/work-record-test.js  # 35 invariant tests
-node --test skills/goal-to-pr-execution/scripts/portability-test.js  # the install-and-run path
-node skills/goal-to-pr-execution/scripts/validate-work-records.js    # work records
-node skills/goal-to-pr-execution/scripts/check-docs.js               # links, size, freshness, drift
+node --test skills/goal-to-pr-execution/scripts/work-record-test.js     # 35 invariant tests
+node --test skills/goal-to-pr-execution/scripts/doc-governance-test.js  # 48 documentation-rule tests
+node --test skills/goal-to-pr-execution/scripts/portability-test.js     # the install-and-run path
+node skills/goal-to-pr-execution/scripts/validate-work-records.js       # work records
+node skills/goal-to-pr-execution/scripts/check-docs.js                  # links, size, freshness, drift, index
 
 # governs this fork's claims
-node scripts/conductor/check-support-claims.js     # evidence-backed claims
+node --test scripts/conductor/support-matrix-test.js  # 29 support-claim tests
+node scripts/conductor/check-support-claims.js        # evidence-backed claims
 ```
 
-CI runs all nine on every push and pull request.
+CI runs all eleven on every push and pull request.
+
+**Two of the three unit-test files are checked for being load-bearing rather than merely green.** [`works/2026-07-28-library-tests-and-vacuous-index/mutation-proof.sh`](../works/2026-07-28-library-tests-and-vacuous-index/mutation-proof.sh) breaks 23 rules on purpose, one at a time, in a scratch copy, and requires some check — a unit test for most, a shell fixture for the two that live in the CLI — to notice each. It runs the unmutated copy first so a green result cannot come from a broken harness, and it refuses to score a mutation whose file no longer parses, because a `SyntaxError` fails every suite for a reason that has nothing to do with the rule. `work-record.js` is **not** covered; that gap is B10.
+
+A test that cannot fail proves nothing and looks exactly like one that can. This fork has shipped three of those now: two shape-only assertions during the relocation, and one legend check that computed its expected value from the module it was testing.

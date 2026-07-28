@@ -176,7 +176,10 @@ function renderMatrix(m, { generatedBy }) {
   out.push(`| Capability | ${official.map(agentLabel).join(' | ')} |`);
   out.push(`|---|${official.map(() => '---').join('|')}|`);
   for (const cap of m.capabilities) {
-    const cells = official.map(a => `\`${(cap.cells[a] || {}).status || 'NOT_TESTED'}\``);
+    // `cap.cells || {}` for the same reason lintMatrix does it: a capability
+    // with no cells at all is a shape the linter reports politely, and the
+    // renderer must not be the thing that crashes on it instead.
+    const cells = official.map(a => `\`${((cap.cells || {})[a] || {}).status || 'NOT_TESTED'}\``);
     out.push(`| ${cap.label} | ${cells.join(' | ')} |`);
   }
   out.push('');
@@ -190,7 +193,7 @@ function renderMatrix(m, { generatedBy }) {
     out.push('| Agent | Status | Evidence or source |');
     out.push('|---|---|---|');
     for (const a of official) {
-      const c = cap.cells[a] || { status: 'NOT_TESTED' };
+      const c = (cap.cells || {})[a] || { status: 'NOT_TESTED' };
       const detail = c.evidence || c.source || c.note || '—';
       out.push(`| ${agentLabel(a)} | \`${c.status}\` | ${detail} |`);
     }

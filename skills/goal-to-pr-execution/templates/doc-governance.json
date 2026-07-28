@@ -46,9 +46,13 @@
 
   "$indexPathComment": [
     "A document that must link to every governed document, so the index cannot silently fall",
-    "behind. Starts as null deliberately: a missing index is a hard failure, and shipping a",
-    "default that points at a file a fresh project does not have means following the setup",
-    "instruction turns the build red immediately. Set it once you have an index to enforce."
+    "behind. Null means you have no index and that is deliberate; the whole check is then",
+    "skipped. Set it once you have an index to enforce.",
+    "",
+    "Setting it early is safe: a missing index is only an error once something is actually",
+    "governed. If your 'governed' prefixes match no documents at all you get a warning instead,",
+    "because that state is indistinguishable from prefixes that were renamed out from under",
+    "this file — and a gate that quietly checks zero documents is worse than one that fails."
   ],
   "indexPath": null,
 

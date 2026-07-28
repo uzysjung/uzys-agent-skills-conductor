@@ -31,8 +31,8 @@ const { execFileSync } = require('child_process');
 const {
   lintDocument,
   findBrokenLinks,
-  extractInternalLinks,
-  resolveLink,
+  checkIndex,
+  parseStatusPaths,
 } = require('./lib/doc-governance');
 
 /**
@@ -103,11 +103,29 @@ function walkMarkdown(root, dir, exclude, acc = []) {
 
 // ─── git ─────────────────────────────────────────────────────────────────────
 
-function git(root, args) {
+/**
+ * Run git and return stdout, or null when the command fails.
+ *
+ * `trim` defaults to true because every other caller wants a bare SHA or an
+ * empty string — `lastCommit` below in particular *needs* it, since it tests
+ * for `''` to mean "no commit touches this path".
+ *
+ * `git status --porcelain` is the exception and must opt out. Its entries begin
+ * with a two-character status field, so an unstaged modification arrives as
+ * " M path", and trimming the *output* eats the leading space of entry one
+ * only. That entry's path then read from the wrong offset and matched no
+ * anchor, so its dirty warning was dropped — and that warning is the one saying
+ * the next commit will fail CI. It fired whenever the leading entry was an
+ * unstaged change, which is most local runs and no CI run, since CI checks out
+ * a clean tree. Found by asking why ADR-0001 stayed quiet about an anchor it
+ * names that was plainly modified.
+ */
+function git(root, args, { trim = true } = {}) {
   try {
-    return execFileSync('git', args, {
+    const out = execFileSync('git', args, {
       cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim();
+    });
+    return trim ? out.trim() : out;
   } catch {
     return null;
   }
@@ -136,12 +154,11 @@ function makeDrift(root) {
   const commitCache = new Map();
   const dirtyFiles = new Set();
 
-  const status = git(root, ['status', '--porcelain=v1', '-uall']);
+  // -z, so git does not C-quote paths with spaces or non-ASCII bytes into
+  // literals that can never match an anchor.
+  const status = git(root, ['status', '--porcelain=v1', '-uall', '-z'], { trim: false });
   if (status !== null) {
-    for (const line of status.split('\n')) {
-      const p = line.slice(3).trim();
-      if (p) dirtyFiles.add(p.split(' -> ').pop());
-    }
+    for (const p of parseStatusPaths(status)) dirtyFiles.add(p);
   }
 
   const lastCommit = p => {
@@ -253,6 +270,13 @@ function main() {
   }
 
   // ── Documentation index consistency ───────────────────────────────────────
+  // An empty string is not the same as null. `null` says "I have no index and
+  // that is deliberate"; `""` is a field somebody meant to fill. Silently
+  // treating them alike is how a configured rule disappears.
+  if (!linksOnly && cfg.indexPath === '') {
+    console.log('index check skipped: indexPath is empty — set it to a path, or to null to mean "no index"');
+  }
+
   if (!linksOnly && cfg.indexPath) {
     const indexAbs = path.resolve(ROOT, cfg.indexPath);
     // The config travels into other people's repositories, so a path that
@@ -261,31 +285,39 @@ function main() {
       console.error(`ERROR: indexPath "${cfg.indexPath}" resolves outside the repository`);
       process.exit(1);
     }
-    if (!fs.existsSync(indexAbs)) {
-      reports.push({ rel: cfg.indexPath, errors: ['documentation index is missing'], warnings: [] });
-      totalErrors++;
-    } else {
-      // Require a real, resolvable link — not a name that happens to appear in
-      // prose. Mentioning a document is not indexing it: the point of the index
-      // is that a reader can get there from here.
-      const indexContent = fs.readFileSync(indexAbs, 'utf8');
-      const linked = new Set(
-        extractInternalLinks(indexContent)
-          .map(t => resolveLink(cfg.indexPath, t))
-          .filter(Boolean)
-      );
-      const missing = files
-        .filter(isGoverned)
-        .filter(rel => rel !== cfg.indexPath)
-        .filter(rel => !linked.has(rel));
-      if (missing.length) {
-        reports.push({
-          rel: cfg.indexPath,
-          errors: missing.map(m => `governed document not listed in the index: ${m}`),
-          warnings: [],
-        });
-        totalErrors += missing.length;
+
+    // existsSync alone is not enough: an indexPath naming a directory passes it
+    // and then throws EISDIR out of readFileSync, which is a stack trace where
+    // a sentence belongs.
+    let indexContent = null;
+    if (fs.existsSync(indexAbs)) {
+      if (!fs.statSync(indexAbs).isFile()) {
+        console.error(`ERROR: indexPath "${cfg.indexPath}" is not a file`);
+        process.exit(1);
       }
+      indexContent = fs.readFileSync(indexAbs, 'utf8');
+    }
+
+    const res = checkIndex({
+      indexPath: cfg.indexPath,
+      indexContent,
+      governedDocs: files.filter(isGoverned),
+      governedPrefixes: cfg.governed || [],
+    });
+
+    // Say when the rule stood down. A skipped check that prints nothing is
+    // indistinguishable from one that passed, and this one skips exactly where
+    // a newcomer is most likely to be wondering whether the gate works at all.
+    if (res.skipped) console.log(`index check skipped: ${res.reason}`);
+
+    if (res.warnings.length) {
+      reports.push({ rel: cfg.indexPath, errors: [], warnings: res.warnings });
+      totalWarnings += res.warnings.length;
+    }
+
+    if (res.errors.length) {
+      reports.push({ rel: cfg.indexPath, errors: res.errors, warnings: [] });
+      totalErrors += res.errors.length;
     }
   }
 

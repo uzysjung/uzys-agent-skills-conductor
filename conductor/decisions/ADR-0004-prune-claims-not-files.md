@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node scripts/conductor/check-support-claims.js
-verified_at_sha: faea23b
+verified_at_sha: bc9e83a
 anchors:
   - conductor/support-matrix.json
   - scripts/conductor/lib/support-matrix.js
@@ -68,6 +68,8 @@ Positive: the matrix draws distinctions prose usually blurs — *files landed in
 Negative: the repository still contains material irrelevant to Conductor's four agents. A reader browsing `docs/` may reasonably wonder what is supported; they are one link from the matrix, but the ambiguity is real.
 
 Negative: the prose scanner is a heuristic. It matches support verbs near an inherited agent's name and can be evaded by rephrasing. It is a guard rail, not a proof — the authoritative gate is the JSON schema check.
+
+Note on the coupling this decision rests on: requiring a citation and *publishing* it are two separate pieces of code, and until the rules were unit-tested nothing held them together. `lintMatrix` refuses a `DOCUMENTED_ONLY` cell with no `source`, while `renderMatrix` decides whether that `source` reaches the page — and a mutation dropping it from the evidence column survived every check. Both halves are now pinned by test, because a gate that enforces a citation into a document that never shows it is enforcing nothing a reader can use.
 
 ## Migration implications
 

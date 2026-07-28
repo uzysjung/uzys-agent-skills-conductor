@@ -19,8 +19,8 @@
  *   4. Oversized documents must be split, indexed, or archived — not silently
  *      summarised away.
  *   5. Internal links must resolve, repository-wide.
- *   6. Every governed document appears in the documentation index, and every
- *      index entry resolves.
+ *   6. Every governed document appears in the documentation index — unless
+ *      nothing is governed, in which case the guarantee has no subject.
  *
  * Zero dependencies.
  */
@@ -109,6 +109,49 @@ function resolveLink(docRelPath, target) {
   if (!withoutAnchor) return null; // pure in-page anchor
   const decoded = decodeURIComponent(withoutAnchor);
   return path.posix.normalize(path.posix.join(path.posix.dirname(docRelPath), decoded));
+}
+
+// ─── git porcelain ───────────────────────────────────────────────────────────
+
+/**
+ * Extract the paths from `git status --porcelain=v1 -z` output.
+ *
+ * **`-z` is required, not a preference.** In the newline form git C-quotes any
+ * path containing a space, a non-ASCII byte, a quote, a backslash, or a control
+ * character — `"src/caf\303\251.js"`, `"src/sp ace.js"` — and a quoted literal
+ * never equals an anchor path, so those files silently lose their warning.
+ * `-z` turns quoting off entirely and separates entries with NUL.
+ *
+ * The caller must also pass the output **untrimmed**. For an unstaged
+ * modification the first status character is a space, so trimming the output
+ * strips it from entry one only, and that entry's path then reads from the
+ * wrong offset. It cost the first file its warning on every run whose leading
+ * entry was an unstaged change.
+ *
+ * Under `-z` a rename or copy is two fields: the status and the **new** path
+ * first, then the original path bare. That is the reverse of the newline form's
+ * `R  old -> new`, and it is why the original is skipped by index rather than
+ * split out of the string.
+ */
+function parseStatusPaths(statusOutput) {
+  const fields = statusOutput.split('\0');
+  const paths = [];
+
+  for (let i = 0; i < fields.length; i++) {
+    const field = fields[i];
+    if (field.length <= 3) continue;
+
+    const status = field.slice(0, 2);
+    const p = field.slice(3);
+    if (!p) continue;
+    paths.push(p);
+
+    // The bare original path of a rename or copy follows as its own field. It
+    // is not a separate entry, and the file that exists on disk is the new one.
+    if (/[RC]/.test(status)) i++;
+  }
+
+  return paths;
 }
 
 // ─── Rules ───────────────────────────────────────────────────────────────────
@@ -278,11 +321,107 @@ function findBrokenLinks({ relPath, content, exists }) {
   return broken;
 }
 
+/**
+ * The documentation-index rule: every governed document must be reachable from
+ * one index, by a link that resolves — not by a name that happens to appear in
+ * prose. Mentioning a document is not indexing it.
+ *
+ * The rule stands down where it has no subject, but "no subject" has three
+ * causes and only two of them are benign, so they are reported differently. See
+ * BACKLOG B12 for why it stands down at all, and the review that followed for
+ * why standing down silently on the third was wrong.
+ *
+ * @param {object} input
+ * @param {string} input.indexPath            repo-relative path of the index
+ * @param {string|null} input.indexContent    the index's contents, or null when the file is absent
+ * @param {string[]} input.governedDocs       repo-relative paths of the governed documents that exist
+ * @param {string[]} input.governedPrefixes   the configured `governed` path prefixes
+ * @returns {{errors: string[], warnings: string[], skipped: boolean, reason: string|null}}
+ */
+function checkIndex({ indexPath, indexContent, governedDocs, governedPrefixes }) {
+  // Normalize before comparing. The index is excluded from what it must list,
+  // and an `indexPath` written as "./docs/INDEX.md" would otherwise fail to
+  // match the walker's "docs/INDEX.md" and demand that the index link itself.
+  const index = path.posix.normalize(indexPath);
+  const required = governedDocs.filter(p => path.posix.normalize(p) !== index);
+
+  // (1) Nothing was ever claimed. No governed prefixes are configured, so no
+  //     document is required to be reachable and an index would establish
+  //     reachability for nobody.
+  if (!governedPrefixes || governedPrefixes.length === 0) {
+    return {
+      errors: [],
+      warnings: [],
+      skipped: true,
+      reason: 'no governed paths are configured, so no document needs to be reachable',
+    };
+  }
+
+  // (2) Prefixes are configured and match nothing. This is where a project that
+  //     has not written its first governed document is indistinguishable from
+  //     one whose governed directory was renamed out from under the config —
+  //     and passing silently turns the second into a gate that checks zero
+  //     documents forever. A warning is visible without failing a build that
+  //     may be legitimately empty.
+  if (governedDocs.length === 0) {
+    return {
+      errors: [],
+      warnings: [
+        `the governed path(s) ${governedPrefixes.join(', ')} match no documents, so freshness ` +
+        `and the index rule have nothing to check. If those paths moved or were renamed, ` +
+        `update the "governed" list in conductor/doc-governance.json.`,
+      ],
+      skipped: true,
+      reason: 'the configured governed paths match no documents',
+    };
+  }
+
+  // (3) The index is the only governed document. It never has to list itself —
+  //     reaching it is the reader's starting point, not something it provides.
+  if (required.length === 0) {
+    return {
+      errors: [],
+      warnings: [],
+      skipped: true,
+      reason: 'the index is the only governed document, and it need not list itself',
+    };
+  }
+
+  if (indexContent === null) {
+    return {
+      errors: [
+        `documentation index is missing, and ${required.length} governed document(s) ` +
+        `have nowhere to be reached from`,
+      ],
+      warnings: [],
+      skipped: false,
+      reason: null,
+    };
+  }
+
+  const linked = new Set(
+    extractInternalLinks(indexContent)
+      .map(t => resolveLink(index, t))
+      .filter(Boolean)
+  );
+
+  return {
+    errors: required
+      .filter(p => !linked.has(path.posix.normalize(p)))
+      .map(p => `governed document not listed in the index: ${p}`),
+    warnings: [],
+    skipped: false,
+    reason: null,
+  };
+}
+
 module.exports = {
   REQUIRED_META_FIELDS,
   parseDocMeta,
   extractInternalLinks,
   resolveLink,
+  parseStatusPaths,
   lintDocument,
   findBrokenLinks,
+  checkIndex,
 };

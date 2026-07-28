@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node skills/goal-to-pr-execution/scripts/check-docs.js
-verified_at_sha: c280583
+verified_at_sha: bc9e83a
 anchors:
   - skills/goal-to-pr-execution/scripts/check-docs.js
   - skills/goal-to-pr-execution/scripts/validate-work-records.js
@@ -14,7 +14,7 @@ anchors:
 
 Conductor is a fork of [`addyosmani/agent-skills`](https://github.com/addyosmani/agent-skills) that adds autonomous goal-to-PR execution, size-adaptive workflow routing, and an enforced documentation lifecycle.
 
-`check-docs.js` fails when a governed document is missing from this index, so this file cannot silently fall behind.
+`check-docs.js` fails when a governed document is missing from this index, so this file cannot silently fall behind. Where the rule has no subject it stands down and prints why — and where "no subject" is ambiguous, because the configured governed paths match nothing at all, it warns instead of passing quietly.
 
 ## Start here
 
@@ -53,8 +53,9 @@ These are validated by CI and are authoritative over any prose that describes th
 | Path | Role |
 |---|---|
 | `scripts/validate-work-records.js` | Work-record gate, and `--freeze` for classification |
-| `scripts/check-docs.js` | Documentation gate — links, size, freshness, drift |
-| `scripts/work-record-test.js` | 35 invariant tests for the work-record rules |
+| `scripts/check-docs.js` | Documentation gate — links, size, freshness, drift, index |
+| `scripts/work-record-test.js` | Invariant tests for the work-record rules |
+| `scripts/doc-governance-test.js` | Invariant tests for the documentation rules |
 | `scripts/portability-test.js` | Reproduces a skills-CLI install into a scratch repository and runs the gates there. It imitates the CLI rather than invoking it — see B11 |
 | `templates/WORK.md`, `templates/LOG.md` | Baseline and append-only evidence-log templates |
 | `templates/doc-governance.json` | Starter config, so the documentation gate is not inert in a fresh project |
@@ -62,11 +63,13 @@ These are validated by CI and are authoritative over any prose that describes th
 ## Running the gates
 
 ```bash
-node --test skills/goal-to-pr-execution/scripts/work-record-test.js   # 35 invariant tests
-node --test skills/goal-to-pr-execution/scripts/portability-test.js   # install-and-run path
-node skills/goal-to-pr-execution/scripts/validate-work-records.js     # work records under works/
-node skills/goal-to-pr-execution/scripts/check-docs.js                # links, size, freshness, drift
-node scripts/conductor/check-support-claims.js                        # evidence-backed claims
+node --test skills/goal-to-pr-execution/scripts/work-record-test.js      # work-record rules
+node --test skills/goal-to-pr-execution/scripts/doc-governance-test.js  # documentation rules
+node --test scripts/conductor/support-matrix-test.js                    # support-claim rules
+node --test skills/goal-to-pr-execution/scripts/portability-test.js     # install-and-run path
+node skills/goal-to-pr-execution/scripts/validate-work-records.js       # work records under works/
+node skills/goal-to-pr-execution/scripts/check-docs.js                  # links, size, freshness, drift, index
+node scripts/conductor/check-support-claims.js                          # evidence-backed claims
 ```
 
 Upstream's own gates still apply and are re-run in `.github/workflows/conductor-checks.yml`:
@@ -83,3 +86,4 @@ node scripts/run-evals.js --min-rank1 80
 - 500 lines maximum, repository-wide. Over that, split, index, or archive — do not summarise the content away.
 - Governed documents carry a `<!-- conductor:doc -->` block naming an owner, a **runnable** verification command, the commit verified against, and the code paths they describe.
 - Drift is detected by commit recency: an anchor last committed after its document is stale, and stale fails CI. Updating code and prose in one commit produces no drift.
+- Every governed document must be reachable from this index by a link that resolves — a name mentioned in prose is not a route. The rule stands down where it would guarantee reachability for nobody: no governed paths configured, or the index being the only governed document. When governed paths *are* configured and match nothing, it warns rather than standing down silently — that case cannot be told apart from a config whose paths were renamed away.
