@@ -1,6 +1,6 @@
 ---
 id: 2026-07-28-library-tests-and-vacuous-index
-status: in-progress
+status: done
 size: STANDARD
 owner: uzysjung
 opened: 2026-07-28
@@ -95,8 +95,8 @@ library, gains a test, and only then changes.
 | conductor/INDEX.md | updated | no new governed document, as expected. The skill file table and the gate list grew; the three restated test counts were dropped rather than tripled, since ARCHITECTURE anchors them and this file does not |
 | conductor/UPSTREAM-SYNC.md | updated | the manual gate sequence and the "upstream's four and Conductor's seven / eleven outcomes" count |
 | conductor/decisions/ADR-0006-…md | updated | the two file counts it states (ten → eleven in the skill, two → three in `scripts/conductor/`), and the boundary rule answering itself for the new test file |
-| conductor/decisions/ADR-0005-…md | re-stamped | anchors `conductor-upstream-sync.yml`, which gained two gate steps. Nothing it argues changed; provenance re-run and re-recorded |
-| conductor/decisions/ADR-0001-…md | re-stamped | anchors `conductor-checks.yml`, which gained two gate steps. It is also the document that exposed the porcelain defect: it stayed quiet about that anchor when every other document spoke up |
+| conductor/decisions/ADR-0005-…md | updated | anchors `conductor-upstream-sync.yml`, which gained two gate steps. Nothing it argues changed; provenance re-run and re-recorded |
+| conductor/decisions/ADR-0001-…md | updated | anchors `conductor-checks.yml`, which gained two gate steps. It is also the document that exposed the porcelain defect: it stayed quiet about that anchor when every other document spoke up |
 | skills/goal-to-pr-execution/SKILL.md | not-needed | its Verification section is the checklist a reader runs to close a work record. Unit tests are not on it — `work-record-test.js` is not either — so adding one would change what the reader is told to do |
 | skills/…/templates/doc-governance.json | updated | after review: its `$indexPathComment` told adopters that setting `indexPath` early turns the build red, which this change made untrue. That file is copied into their repository and is exactly where they decide |
 
