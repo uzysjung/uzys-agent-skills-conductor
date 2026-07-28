@@ -78,13 +78,13 @@ library, gains a test, and only then changes.
 
 | id | criterion | verify command | status | attempts |
 |----|-----------|----------------|--------|----------|
-| AC1 | Every rule `doc-governance.js` exports has a unit test, and they pass | `node --test skills/goal-to-pr-execution/scripts/doc-governance-test.js` | pending | 0 |
-| AC2 | Every rule `support-matrix.js` exports has a unit test, and they pass | `node --test scripts/conductor/support-matrix-test.js` | pending | 0 |
-| AC3 | A project with nothing governed passes the gate; governing one document makes the missing index fail again, and adding the index clears it | `bash works/2026-07-28-library-tests-and-vacuous-index/verify-vacuous-index.sh` | pending | 0 |
-| AC4 | Breaking any rule the new tests guard makes those tests fail | `bash works/2026-07-28-library-tests-and-vacuous-index/mutation-proof.sh` | pending | 0 |
-| AC5 | The install proof still holds with the new files present | `node --test skills/goal-to-pr-execution/scripts/portability-test.js` | pending | 0 |
-| AC6 | Documentation links, size, freshness, and drift still pass | `node skills/goal-to-pr-execution/scripts/check-docs.js` | pending | 0 |
-| AC7 | The dirty-anchor warning fires for the first file `git status` reports, not only for the rest | `bash works/2026-07-28-library-tests-and-vacuous-index/verify-dirty-anchor-warning.sh` | pending | 0 |
+| AC1 | Every rule `doc-governance.js` exports has a unit test, and they pass | `node --test skills/goal-to-pr-execution/scripts/doc-governance-test.js` | pass | 1 |
+| AC2 | Every rule `support-matrix.js` exports has a unit test, and they pass | `node --test scripts/conductor/support-matrix-test.js` | pass | 1 |
+| AC3 | A project with nothing governed passes the gate; governing one document makes the missing index fail again, and adding the index clears it | `bash works/2026-07-28-library-tests-and-vacuous-index/verify-vacuous-index.sh` | pass | 1 |
+| AC4 | Breaking any rule the new tests guard makes those tests fail | `bash works/2026-07-28-library-tests-and-vacuous-index/mutation-proof.sh` | pass | 1 |
+| AC5 | The install proof still holds with the new files present | `node --test skills/goal-to-pr-execution/scripts/portability-test.js` | pass | 1 |
+| AC6 | Documentation links, size, freshness, and drift still pass | `node skills/goal-to-pr-execution/scripts/check-docs.js` | pass | 1 |
+| AC7 | The dirty-anchor warning fires for the first file `git status` reports, not only for the rest | `bash works/2026-07-28-library-tests-and-vacuous-index/verify-dirty-anchor-warning.sh` | pass | 1 |
 
 ## Affected documentation
 
@@ -101,10 +101,15 @@ library, gains a test, and only then changes.
 
 ## Rollback
 
-`git revert` the merge commit with `-m 1`. The library keeps a new export and
-the CLI calls it; nothing else in the repository reads `checkIndex`, and the two
-test files are additive. Reverting restores the pre-B12 behaviour, which fails a
-build that has nothing governed — the bug, not a hazard.
+`git revert` the merge commit with `-m 1`. The library gains two exports —
+`checkIndex` and `parseStatusPaths` — and only `check-docs.js` calls either, so
+nothing outside this change reads them; the two test files are additive.
+
+Reverting gives back both defects, not just the feature: builds with nothing
+governed fail again, and the first dirty file of every run loses its warning
+again. Neither is a hazard, so a revert is cheap. The one thing to note is that
+reverting the tests with them is what makes that safe to say — the tests are
+what would tell you the old behaviour had returned.
 
 ## Scope changes
 

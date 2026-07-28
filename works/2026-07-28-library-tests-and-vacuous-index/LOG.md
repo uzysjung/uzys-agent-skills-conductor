@@ -93,3 +93,45 @@ command: `bash works/2026-07-28-library-tests-and-vacuous-index/mutation-proof.s
 exit: 0
 result: PASS
 notes: Two mutations added for the fix — re-trimming the output, and trimming each line before slicing the status field off — so both halves of it are load-bearing. Eleven mutations, all caught.
+
+## 2026-07-28T08:45:00Z — E15 — verify — AC1
+command: `node --test skills/goal-to-pr-execution/scripts/doc-governance-test.js`
+exit: 0
+result: PASS
+notes: 41 pass, 0 fail. Run against 69276b2, with the working tree clean.
+
+## 2026-07-28T08:45:10Z — E16 — verify — AC2
+command: `node --test scripts/conductor/support-matrix-test.js`
+exit: 0
+result: PASS
+notes: 25 pass, 0 fail.
+
+## 2026-07-28T08:45:20Z — E17 — verify — AC3
+command: `bash works/2026-07-28-library-tests-and-vacuous-index/verify-vacuous-index.sh`
+exit: 0
+result: PASS
+notes: All three states behaved: nothing governed passes and reports the check stood down, one governed document makes the missing index fail again, adding the index clears it.
+
+## 2026-07-28T08:45:40Z — E18 — verify — AC4
+command: `bash works/2026-07-28-library-tests-and-vacuous-index/mutation-proof.sh`
+exit: 0
+result: PASS
+notes: Baseline copy green, then eleven mutations, every one caught.
+
+## 2026-07-28T08:46:00Z — E19 — verify — AC5
+command: `node --test skills/goal-to-pr-execution/scripts/portability-test.js`
+exit: 0
+result: PASS
+notes: 8 pass, 0 fail. The skill now ships eleven files and the install-and-run path still holds.
+
+## 2026-07-28T08:46:20Z — E20 — verify — AC6
+command: `node skills/goal-to-pr-execution/scripts/check-docs.js`
+exit: 0
+result: PASS
+notes: 103 files, 11 governed, 0 errors, 0 warnings. Zero warnings matters here: every document whose anchors this change touched was updated and re-stamped in the same commit as those anchors, which is the behaviour the drift rule exists to reward.
+
+## 2026-07-28T08:46:30Z — E21 — verify — AC7
+command: `bash works/2026-07-28-library-tests-and-vacuous-index/verify-dirty-anchor-warning.sh`
+exit: 0
+result: PASS
+notes: The warning fires for porcelain line one. The same fix is visible in this repository: the run at E10 reported six documents and the run at E13 reported seven, ADR-0001 being the one that had been silently dropped.
