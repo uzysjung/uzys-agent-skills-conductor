@@ -1,0 +1,45 @@
+{
+  "$comment": [
+    "Configuration for scripts/conductor/check-docs.js — Conductor's documentation lifecycle gate.",
+    "Fork-owned. Upstream (addyosmani/agent-skills) has no equivalent file, so this never conflicts on merge.",
+    "",
+    "Scope boundary, deliberately drawn: link checking and the size policy apply repository-wide because",
+    "they are objective and every existing document already satisfies them. Freshness metadata is required",
+    "only of fork-owned documents under 'governed'. Demanding conductor:doc blocks in upstream-owned files",
+    "would guarantee merge conflicts on every sync and impose a fork policy on a repository we do not own."
+  ],
+  "maxLines": 500,
+  "maxLinesExempt": [],
+  "governed": [
+    "conductor/"
+  ],
+  "$governedExemptComment": [
+    "Templates are copied verbatim into new work records, so they must not carry a conductor:doc",
+    "block of their own — it would travel into every record and go stale there. SUPPORT-MATRIX.md is",
+    "generated; its freshness is guaranteed by the drift check in check-support-claims.js instead."
+  ],
+  "governedExempt": [
+    "conductor/doc-governance.json",
+    "conductor/templates/WORK.md",
+    "conductor/templates/LOG.md",
+    "conductor/SUPPORT-MATRIX.md"
+  ],
+  "linkCheckExclude": [
+    "node_modules/",
+    ".git/",
+    "works/"
+  ],
+  "indexPath": "conductor/INDEX.md",
+  "$forkOwnedComment": [
+    "Paths this fork owns and may edit. The size policy is an ERROR here and a WARNING elsewhere:",
+    "an upstream commit pushing one of their files past the limit must not turn our CI red, because",
+    "editing an upstream-owned file is exactly what the mergeability rule forbids. Measured headroom",
+    "at the time of writing: the largest upstream document is 467 lines, 33 short of the limit."
+  ],
+  "forkOwned": [
+    "conductor/",
+    "scripts/conductor/",
+    "works/",
+    "skills/goal-to-pr-execution/"
+  ]
+}

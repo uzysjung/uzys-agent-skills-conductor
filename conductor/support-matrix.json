@@ -1,0 +1,303 @@
+{
+  "$comment": [
+    "Canonical source for Conductor's support claims. conductor/SUPPORT-MATRIX.md is GENERATED from this file.",
+    "CI (scripts/conductor/check-support-claims.js) validates it and re-renders the markdown, failing on drift.",
+    "",
+    "The rule that gives this file its value: VERIFIED and PARTIAL must cite evidence that was actually produced",
+    "in this repository. 'The vendor documents it' is DOCUMENTED_ONLY, not VERIFIED. Codex, OpenCode and",
+    "Antigravity were not installed or executed here, so no cell claims runtime verification for them."
+  ],
+
+  "officialAgents": ["claude-code", "codex", "opencode", "antigravity"],
+
+  "agentAliases": {
+    "gemini-cli": ["Gemini CLI", "gemini"],
+    "cursor": ["Cursor"],
+    "copilot": ["Copilot", "GitHub Copilot"],
+    "windsurf": ["Windsurf"]
+  },
+
+  "inheritedAgents": {
+    "gemini-cli": "Upstream ships .gemini/commands/*.toml and docs/gemini-cli-setup.md. Those files are left in place because deleting upstream-owned files conflicts on every sync and saves no agent context. Conductor does not test or adapt to this agent.",
+    "cursor": "Upstream ships docs/cursor-setup.md. Left in place for the same reason. Conductor does not test or adapt to this agent.",
+    "copilot": "Upstream ships docs/copilot-setup.md. Left in place for the same reason. Conductor does not test or adapt to this agent.",
+    "windsurf": "Upstream ships docs/windsurf-setup.md. Left in place for the same reason. Conductor does not test or adapt to this agent."
+  },
+
+  "capabilities": [
+    {
+      "id": "deterministic-enforcement",
+      "label": "Deterministic enforcement (work records, doc drift, support claims)",
+      "note": "Conductor's guarantees are enforced by Node scripts and CI, never by agent hooks. That is why this row is uniform: the checks do not ask the agent for cooperation, so they cannot vary by agent. This is the single most important design decision in the project — see ADR-0001.",
+      "cells": {
+        "claude-code": {
+          "status": "VERIFIED",
+          "evidence": "`node scripts/conductor/validate-work-records.js` exit 0; `node --test scripts/conductor/work-record-test.js` 35/35 pass; `node scripts/conductor/check-docs.js` exit 0. Agent-independent by construction — plain Node, no agent API."
+        },
+        "codex": {
+          "status": "VERIFIED",
+          "evidence": "Same commands, same exit codes. The scripts read files and run git; they never call an agent, so agent identity cannot change the result."
+        },
+        "opencode": {
+          "status": "VERIFIED",
+          "evidence": "Same commands, same exit codes. The scripts read files and run git; they never call an agent, so agent identity cannot change the result."
+        },
+        "antigravity": {
+          "status": "VERIFIED",
+          "evidence": "Same commands, same exit codes. The scripts read files and run git; they never call an agent, so agent identity cannot change the result."
+        }
+      }
+    },
+    {
+      "id": "skill-install-project",
+      "label": "Portable skill installed into a project by the skills CLI",
+      "note": "Verified by running the installer against an empty git repository in a temporary directory and listing what landed on disk.",
+      "cells": {
+        "claude-code": {
+          "status": "VERIFIED",
+          "evidence": "`npx skills@latest add addyosmani/agent-skills --all` in an empty repo created .claude/skills/<name> as symlinks to ../../.agents/skills/<name> (24 skills, `ls -la .claude/skills/` shows lrwxr-xr-x entries)."
+        },
+        "codex": {
+          "status": "VERIFIED",
+          "evidence": "Same run created .agents/skills/<name>/SKILL.md for all 24 skills; installer reported Codex among target agents. Codex's loader lists $HOME/.agents/skills and .agents/skills in ancestor dirs as skill roots (codex-rs/core-skills/src/loader_tests.rs)."
+        },
+        "opencode": {
+          "status": "VERIFIED",
+          "evidence": "Same run created .agents/skills/<name>/SKILL.md. OpenCode scans .agents/skills/**/SKILL.md (packages/opencode/src/skill/index.ts:21-23,186-202)."
+        },
+        "antigravity": {
+          "status": "VERIFIED",
+          "evidence": "Same run created .agents/skills/<name>/SKILL.md, which is exactly Antigravity's documented workspace skill path <workspace-root>/.agents/skills/<folder>/."
+        }
+      }
+    },
+    {
+      "id": "skill-discovery-runtime",
+      "label": "Agent actually discovers and loads the installed skill at runtime",
+      "note": "Deliberately separated from the row above. Files landing in the right directory is not the same claim as an agent reading them. Only Claude Code was executed in this environment.",
+      "cells": {
+        "claude-code": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "https://code.claude.com/docs/en/skills.md lines 111-116 — project skills at .claude/skills/<name>/SKILL.md. Not executed end-to-end as part of this work; only file placement was observed.",
+          "note": "Personal skills at ~/.claude/skills override project skills of the same name, so a user's own skill can silently shadow one shipped here."
+        },
+        "codex": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "codex-rs/core-skills/src/loader.rs:139-143 (SKILLS_FILENAME = \"SKILL.md\", AGENTS_DIR_NAME = \".agents\") and loader_tests.rs skill_roots ordering. Codex was not installed or run here."
+        },
+        "opencode": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "https://opencode.ai/docs/skills/ and packages/opencode/src/skill/index.ts:24,205-208 — scan glob {skill,skills}/**/SKILL.md. OpenCode was not installed or run here."
+        },
+        "antigravity": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "https://antigravity.google/docs/skills — workspace skills at <workspace-root>/.agents/skills/<skill-folder>/. Antigravity was not installed or run here."
+        }
+      }
+    },
+    {
+      "id": "shared-references-resolve",
+      "label": "Links from a skill to the repository's shared references/ resolve after install",
+      "note": "This is a real, reproducible defect in the skills-CLI install path, not a theoretical risk. It affects all four agents identically because none of them receives the files.",
+      "cells": {
+        "claude-code": {
+          "status": "UNSUPPORTED",
+          "evidence": "After `npx skills add`, `find . -name security-checklist.md` returned 0 hits while .agents/skills/security-and-hardening/SKILL.md still links to `references/security-checklist.md` at lines 77, 303, 427. The link is dead."
+        },
+        "codex": {
+          "status": "UNSUPPORTED",
+          "evidence": "Same install, same missing files. The skills CLI copies skills/<name>/ only; the repo-root references/ directory is never installed."
+        },
+        "opencode": {
+          "status": "UNSUPPORTED",
+          "evidence": "Same install, same missing files. The skills CLI copies skills/<name>/ only; the repo-root references/ directory is never installed."
+        },
+        "antigravity": {
+          "status": "UNSUPPORTED",
+          "evidence": "Same install, same missing files. The skills CLI copies skills/<name>/ only; the repo-root references/ directory is never installed."
+        }
+      }
+    },
+    {
+      "id": "harness-extras-install",
+      "label": "Commands, personas, and hooks installed by the skills CLI",
+      "note": "The skills CLI installs skills and nothing else. Any claim that one command installs 'the whole harness' is false for every agent.",
+      "cells": {
+        "claude-code": {
+          "status": "UNSUPPORTED",
+          "evidence": "After the install, counts were: *.toml or *command* paths 0, code-reviewer.md 0, *hook* 0. Only .agents/skills, .claude/skills, agent/skills and skills-lock.json were created."
+        },
+        "codex": {
+          "status": "UNSUPPORTED",
+          "evidence": "Same install, same zero counts for commands, personas, and hooks."
+        },
+        "opencode": {
+          "status": "UNSUPPORTED",
+          "evidence": "Same install, same zero counts for commands, personas, and hooks."
+        },
+        "antigravity": {
+          "status": "UNSUPPORTED",
+          "evidence": "Same install, same zero counts for commands, personas, and hooks."
+        }
+      }
+    },
+    {
+      "id": "goal-entry-natural-language",
+      "label": "Goal-to-PR entered by stating a goal in natural language",
+      "note": "Conductor deliberately ships no new slash command. Every one of the four agents routes to a skill from its description, so the skill itself is the portable entry point; a command adapter would have to be written four different ways and would still not work on Antigravity, whose workflow file format is undocumented. See ADR-0003.",
+      "cells": {
+        "claude-code": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "https://code.claude.com/docs/en/skills.md — model-invoked skills are selected from their description. Trigger routing was measured lexically here (`node scripts/run-evals.js`, 4/4 positive prompts rank the skill first), not by executing Claude Code end-to-end."
+        },
+        "codex": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "https://developers.openai.com/codex/build-skills.md — implicit invocation when the prompt matches the skill description, plus `$` mention and the /skills picker."
+        },
+        "opencode": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "packages/opencode/src/tool/skill.ts and skills.mdx:117-121 — skills surface as an <available_skills> block and the model invokes the `skill` tool by name."
+        },
+        "antigravity": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "https://antigravity.google/docs/skills — description is the required frontmatter field and drives selection."
+        }
+      }
+    },
+    {
+      "id": "custom-slash-command",
+      "label": "Custom slash command shipped by this repository",
+      "note": "Conductor adds none. This row records what the upstream catalogue's existing commands can and cannot reach, so nobody infers a fifth entry point that does not exist.",
+      "cells": {
+        "claude-code": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "https://code.claude.com/docs/en/skills.md — custom commands have been merged into skills; .claude/commands/<n>.md and .claude/skills/<n>/SKILL.md both produce /<n>. Upstream's eight commands live at .claude/commands/*.md."
+        },
+        "codex": {
+          "status": "NOT_TESTED",
+          "note": "Codex exposes skills via `$` mention and the /skills picker rather than repository-defined slash commands. Upstream ships no Codex command directory, and Conductor adds none."
+        },
+        "opencode": {
+          "status": "NOT_TESTED",
+          "note": "OpenCode does scan .opencode/command/**/*.md and .opencode/commands/**/*.md (packages/opencode/src/config/command.ts:13-24), so commands are possible — but this repository ships none for it, and upstream's AGENTS.md currently states the opposite. Recorded as a finding, not as support."
+        },
+        "antigravity": {
+          "status": "NOT_TESTED",
+          "note": "Antigravity's command equivalent is Workflows, created through the IDE Customizations panel. Neither /docs/rules-workflows nor /docs/ide/workflows documents an on-disk path or file format, so no adapter can be written against a verified contract."
+        }
+      }
+    },
+    {
+      "id": "plugin-distribution",
+      "label": "Whole-repository install as a native plugin",
+      "note": "The plugin channel is the only one that carries references/, agents/ and commands/ along with the skills, which is what makes the shared-reference links resolve.",
+      "cells": {
+        "claude-code": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "https://code.claude.com/docs/en/plugins-reference.md — .claude-plugin/plugin.json is present in this repo; plugin skills are namespaced plugin-name:skill-name and cannot collide with personal or project skills. Upstream CI exercises `claude plugin validate .` and `claude plugin install`; not re-run as part of this work."
+        },
+        "codex": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "codex-rs/exec-server-protocol/src/protocol.rs:46-50 — DISCOVERABLE_PLUGIN_MANIFEST_PATHS lists .codex-plugin/plugin.json first and also accepts .claude-plugin/plugin.json. Both files exist in this repository. Not executed here."
+        },
+        "opencode": {
+          "status": "NOT_TESTED",
+          "note": "OpenCode has a plugin API, but this repository ships no OpenCode plugin manifest. Its .opencode/skills symlink covers skills only."
+        },
+        "antigravity": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "https://antigravity.google/docs/plugins — plugins are folders under .agents/plugins/ carrying a required plugin.json. This repository has .agents/plugins/marketplace.json, which is a marketplace listing rather than a plugin marker; whether Antigravity accepts it was not verified."
+        }
+      }
+    },
+    {
+      "id": "headless-ci",
+      "label": "Non-interactive invocation for CI",
+      "cells": {
+        "claude-code": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "https://code.claude.com/docs/en/cli-reference.md — print mode (-p/--print) with permission-mode flags. Upstream's own eval runner drives headless claude (scripts/run-evals.js --behavioral)."
+        },
+        "codex": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "openai/codex — `codex exec` non-interactive mode. Not executed here."
+        },
+        "opencode": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "https://opencode.ai/docs/cli — `opencode run` non-interactive mode. Not executed here."
+        },
+        "antigravity": {
+          "status": "DOCUMENTED_ONLY",
+          "source": "https://antigravity.google/docs/cli/best-practices — one-shot prompt flag `agy -p \"<prompt>\" --cwd <dir>`, positioned for automation and git hooks. Not executed here."
+        }
+      }
+    },
+    {
+      "id": "install-file-protection",
+      "label": "Existing user files protected during install",
+      "note": "Tested by modifying an installed SKILL.md and re-running the installer with its documented non-interactive flag.",
+      "cells": {
+        "claude-code": {
+          "status": "UNSUPPORTED",
+          "evidence": "Wrote 'MY OWN CONTENT - DO NOT DESTROY' into .agents/skills/test-driven-development/SKILL.md, re-ran `npx skills add ... -y`; the first line afterwards was '---'. The file was overwritten with no diff, backup, or prompt."
+        },
+        "codex": {
+          "status": "UNSUPPORTED",
+          "evidence": "Same test, same overwrite — the installer writes the same shared .agents/skills tree for every agent."
+        },
+        "opencode": {
+          "status": "UNSUPPORTED",
+          "evidence": "Same test, same overwrite — the installer writes the same shared .agents/skills tree for every agent."
+        },
+        "antigravity": {
+          "status": "UNSUPPORTED",
+          "evidence": "Same test, same overwrite — the installer writes the same shared .agents/skills tree for every agent."
+        }
+      }
+    },
+    {
+      "id": "uninstall",
+      "label": "Clean removal",
+      "cells": {
+        "claude-code": {
+          "status": "PARTIAL",
+          "evidence": "`npx skills@latest remove --all` reported 'Successfully removed 24 skill(s)' and exited 0, but left .agents/skills, .claude/skills, agent/skills and skills-lock.json behind as empty directories and a stale manifest."
+        },
+        "codex": {
+          "status": "PARTIAL",
+          "evidence": "Same run, same residue — empty .agents/skills plus a stale skills-lock.json."
+        },
+        "opencode": {
+          "status": "PARTIAL",
+          "evidence": "Same run, same residue — empty .agents/skills plus a stale skills-lock.json."
+        },
+        "antigravity": {
+          "status": "PARTIAL",
+          "evidence": "Same run, same residue — empty .agents/skills plus a stale skills-lock.json."
+        }
+      }
+    },
+    {
+      "id": "reinstall-idempotency",
+      "label": "Re-running the install is idempotent",
+      "cells": {
+        "claude-code": {
+          "status": "VERIFIED",
+          "evidence": "Second identical `npx skills add ... --all` exited 0 and left exactly 24 entries in .agents/skills — no duplication, no nesting."
+        },
+        "codex": {
+          "status": "VERIFIED",
+          "evidence": "Same run, same result — 24 entries, exit 0."
+        },
+        "opencode": {
+          "status": "VERIFIED",
+          "evidence": "Same run, same result — 24 entries, exit 0."
+        },
+        "antigravity": {
+          "status": "VERIFIED",
+          "evidence": "Same run, same result — 24 entries, exit 0."
+        }
+      }
+    }
+  ]
+}
