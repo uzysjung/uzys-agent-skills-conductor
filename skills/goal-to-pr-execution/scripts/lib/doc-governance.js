@@ -237,9 +237,15 @@ function lintDocument({ relPath, content, governed, forkOwned, exists, isGoverne
         );
       }
       if (d.dirty.length > 0) {
+        // Name the consequence, not just the condition. This warning becomes an
+        // error the moment the anchors are committed without the document, and
+        // a warning that does not say so reads as noise among nine others —
+        // which is exactly how it was missed once already.
         warnings.push(
           `${d.dirty.length} anchor(s) have uncommitted edits ` +
-          `(${d.dirty.slice(0, 3).join(', ')}) — this document may need updating before commit`
+          `(${d.dirty.slice(0, 3).join(', ')}${d.dirty.length > 3 ? ', …' : ''}). ` +
+          `Re-check this document and update last_verified/verified_at_sha in the same commit — ` +
+          `committing the anchors without it turns this warning into a failure.`
         );
       }
     }

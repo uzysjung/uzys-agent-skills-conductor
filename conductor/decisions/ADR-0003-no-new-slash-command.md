@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node scripts/validate-commands.js && node scripts/run-evals.js --min-rank1 80
-verified_at_sha: 7829ffd
+verified_at_sha: b6fce73
 anchors:
   - skills/goal-to-pr-execution/SKILL.md
   - evals/cases/goal-to-pr-execution.json

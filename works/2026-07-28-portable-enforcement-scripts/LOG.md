@@ -153,3 +153,15 @@ command: `grep -rn --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=w
 exit: 0
 result: PASS
 notes: No live reference points at a moved script's old path.
+
+## 2026-07-28T04:49:00Z — E26 — verify — AC3
+command: `node skills/goal-to-pr-execution/scripts/check-docs.js`
+exit: 1
+result: FAIL
+notes: Passed before the commit and failed after it — the same local-pass/CI-fail shape as the P0 run. ADR-0003 anchors SKILL.md and ADR-0004 anchors support-matrix.json; both anchors moved in b6fce73 while the ADRs did not, so an uncommitted-anchor warning became a committed-anchor error. The gate had warned about exactly these two documents beforehand. It was not missed by the tool; it was missed by me, among nine other warnings.
+
+## 2026-07-28T04:51:00Z — E27 — retry — AC3
+command: `node scripts/validate-commands.js && node scripts/run-evals.js --min-rank1 80 && node scripts/conductor/check-support-claims.js`
+exit: 0
+result: PASS
+notes: Triggered by E26. Re-ran each stale document's own verified_by command rather than editing the SHA to silence it — ADR-0003 still holds (8 commands, no new one added) and ADR-0004 still holds (no inherited file deleted, one evidenced claim added), so both were re-verified at b6fce73 and stamped. Also widened the dirty-anchor warning to state its consequence, since a warning that does not say it will become a failure reads as noise. That edit touches doc-governance.js, so ARCHITECTURE.md and BACKLOG.md — which anchor it — are re-verified in the same commit.

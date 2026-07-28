@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node scripts/conductor/check-support-claims.js
-verified_at_sha: d1541e8
+verified_at_sha: b6fce73
 anchors:
   - conductor/support-matrix.json
   - scripts/conductor/lib/support-matrix.js

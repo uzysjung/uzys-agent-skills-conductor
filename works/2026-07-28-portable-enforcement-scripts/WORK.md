@@ -64,7 +64,7 @@ an install carries the guarantees rather than a description of them.
 |----|-----------|----------------|--------|----------|
 | AC1 | Every work-record invariant still holds at the new path | `node --test skills/goal-to-pr-execution/scripts/work-record-test.js` | pass | 1 |
 | AC2 | Work records validate when the validator is run from inside the skill | `node skills/goal-to-pr-execution/scripts/validate-work-records.js` | pass | 1 |
-| AC3 | Links, size, freshness, and anchors pass — every relocated anchor resolves | `node skills/goal-to-pr-execution/scripts/check-docs.js` | pass | 2 |
+| AC3 | Links, size, freshness, and anchors pass — every relocated anchor resolves | `node skills/goal-to-pr-execution/scripts/check-docs.js` | pending | 2 |
 | AC4 | The retained support-claim gate is unaffected by the split | `node scripts/conductor/check-support-claims.js` | pass | 1 |
 | AC5 | No live reference points at a moved script's old path | `grep -rn --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=works -e scripts/conductor/validate-work-records -e scripts/conductor/check-docs -e scripts/conductor/work-record-test -e scripts/conductor/lib/work-record -e scripts/conductor/lib/doc-governance . ; test $? -eq 1` | pass | 2 |
 | AC6 | Upstream's skill validator accepts the enlarged skill directory | `node scripts/validate-skills.js` | pass | 1 |
