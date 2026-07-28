@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node skills/goal-to-pr-execution/scripts/check-docs.js
-verified_at_sha: eba7a32
+verified_at_sha: effafd9
 anchors:
   - skills/goal-to-pr-execution/scripts/check-docs.js
   - skills/goal-to-pr-execution/scripts/validate-work-records.js
@@ -44,7 +44,7 @@ These are validated by CI and are authoritative over any prose that describes th
 | File | Role |
 |---|---|
 | `support-matrix.json` | The only place a support claim may be made. `SUPPORT-MATRIX.md` is rendered from it and diffed |
-| `doc-governance.json` | Scope and thresholds for the documentation gate |
+| `doc-governance.json` | Scope and thresholds for the documentation gate. Excludes `.agents/skills/` and `.claude/skills/`, where the skills CLI installs other people's work — their documents are not this project's to fix, and their broken links are not this project's to fail on |
 
 ## The skill
 

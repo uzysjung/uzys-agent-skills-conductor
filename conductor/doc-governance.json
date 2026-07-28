@@ -29,6 +29,8 @@
   ],
   "linkCheckExclude": [
     "node_modules/",
+    ".agents/skills/",
+    ".claude/skills/",
     ".git/",
     "works/"
   ],
