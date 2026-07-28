@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node scripts/conductor/check-support-claims.js
-verified_at_sha: bc9e83a
+verified_at_sha: eba7a32
 anchors:
   - conductor/support-matrix.json
   - scripts/conductor/lib/support-matrix.js
@@ -39,7 +39,7 @@ Delete nothing. Remove the *claim* instead, and make the claim machine-checked.
 2. A cell for an agent outside the official four may only be `UNSUPPORTED` or `NOT_TESTED`. CI rejects anything else.
 3. `VERIFIED` and `PARTIAL` must cite evidence produced in this repository. An unevidenced claim fails the build.
 4. Every inherited agent carries a note recording that its files come from upstream and that Conductor does not test it.
-5. Conductor-owned prose is scanned for support verbs near an inherited agent's name.
+5. Conductor-owned prose is scanned for support verbs near an inherited agent's name. "Conductor-owned prose" means `conductor/`, the skill this fork adds, **and the fork's README in every language it is written in** — `.github/README.md` is what GitHub renders as the front page, so it is the document a stranger actually reads and the worst possible place for a claim nothing checks. A gate that scans the internal documents and skips the public one is aimed away from the target.
 
 Conductor additionally takes no dependency on `hooks/`, for the reasons in [ADR-0001](ADR-0001-enforcement-in-scripts-not-hooks.md) — the dead weight is neutralised by not building on it, not by removing it.
 
@@ -67,7 +67,9 @@ Positive: the matrix draws distinctions prose usually blurs — *files landed in
 
 Negative: the repository still contains material irrelevant to Conductor's four agents. A reader browsing `docs/` may reasonably wonder what is supported; they are one link from the matrix, but the ambiguity is real.
 
-Negative: the prose scanner is a heuristic. It matches support verbs near an inherited agent's name and can be evaded by rephrasing. It is a guard rail, not a proof — the authoritative gate is the JSON schema check.
+Negative: the prose scanner is a heuristic, and specifically a **per-language** one. It matches support verbs near an inherited agent's name, in both word orders, with a bounded window either side for disclaimers — so English "does not support Cursor" and Korean "Cursor를 지원하지 않습니다" both read as disclaimers, while both languages' affirmative forms are caught. That coverage is a list, not a rule: a document published in a third language sits inside the scan and is invisible to it until its verbs are added, and constructions further from the name than the window still slip through ("never claimed to support Windsurf" is not caught today). It is a guard rail, not a proof — the authoritative gate is the JSON schema check. Tracked as B16.
+
+That limitation was found the expensive way. The Korean README shipped inside the scanned set with a fixture asserting it was scanned, and the fixture passed — because it appended an *English* sentence to a Korean file. It proved membership in a list and was read as proving protection. The fixture is now a bilingual table with disclaimers on both sides, and it fails when either word order is removed.
 
 Note on the coupling this decision rests on: requiring a citation and *publishing* it are two separate pieces of code, and until the rules were unit-tested nothing held them together. `lintMatrix` refuses a `DOCUMENTED_ONLY` cell with no `source`, while `renderMatrix` decides whether that `source` reaches the page — and a mutation dropping it from the evidence column survived every check. Both halves are now pinned by test, because a gate that enforces a citation into a document that never shows it is enforcing nothing a reader can use.
 

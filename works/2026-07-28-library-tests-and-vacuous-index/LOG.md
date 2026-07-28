@@ -183,3 +183,15 @@ command: `node --test skills/goal-to-pr-execution/scripts/portability-test.js`
 exit: 0
 result: PASS
 notes: 9 tests. Every relative require in every shipped .js is now resolved against the install rather than matched against one string. Verified it bites by reproducing the reviewer's mutation — it failed, naming the file and the specifier. Its first run also caught its own comment, which had spelled the example require out literally; the same trap the needle-assembly next door exists for.
+
+## 2026-07-28T11:05:00Z — E30 — package — -
+command: `bash works/2026-07-28-merge-policy-note/verify-provenance.sh`
+exit: 0
+result: PASS
+notes: Merged as PR #5 with a merge commit, never squashed. 11 provenance citations resolve and are reachable from origin/main after the merge; all eleven gates pass on main; no upstream-owned file modified or deleted since 7829ffd. Record closes: seven criteria evidenced, independent review run with no BLOCKER or HIGH left open, and what it found that this change did not close is B13, B14 and B15 in BACKLOG.md rather than in anybody's head.
+
+## 2026-07-28T11:08:00Z — E31 — package — -
+command: `node skills/goal-to-pr-execution/scripts/validate-work-records.js`
+exit: 1
+result: FAIL
+notes: Moving to `done` immediately failed on two Affected-documentation rows I had written as "re-stamped" — a status the vocabulary does not have. The check only runs at `done`, so it sat unnoticed through four commits and a four-reviewer round. Corrected to `updated`, which is what a re-stamp is: the note already said it was provenance only. Third time in this record that a gate has caught its own author, which is the argument for having it.
