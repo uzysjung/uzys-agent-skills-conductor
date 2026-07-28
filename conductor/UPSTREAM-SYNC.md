@@ -40,7 +40,7 @@ Rebase merges are equally unsafe, for the same reason and for the reasons in [AD
 3. Create `conductor/upstream-sync-<upstream-sha-12>`.
 4. `git merge --no-ff` with `rerere.enabled`.
 5. On conflict, **commit the conflict markers** so the pull request shows exactly what collided, rather than discarding one side.
-6. Run every gate — upstream's four and Conductor's five — each with `continue-on-error` so the report is complete rather than truncated at the first failure. The `Gate verdict` step then consumes all nine outcomes and fails the job, because `continue-on-error` exists to make the report complete, not to make failures optional.
+6. Run every gate — upstream's four and Conductor's seven — each with `continue-on-error` so the report is complete rather than truncated at the first failure. The `Gate verdict` step then consumes all eleven outcomes and fails the job, because `continue-on-error` exists to make the report complete, not to make failures optional.
 7. Scan upstream's new content for capabilities that now duplicate Conductor's.
 8. Push the branch and open a **draft** pull request carrying the SHAs, the commit list, the changed-file summary, and a review checklist.
 9. Stop. No merge, no force push.
@@ -54,6 +54,8 @@ git -c rerere.enabled=true merge --no-ff upstream/main
 node scripts/validate-skills.js && node scripts/validate-commands.js
 node --test scripts/run-evals-test.js && node scripts/run-evals.js --min-rank1 80
 node --test skills/goal-to-pr-execution/scripts/work-record-test.js
+node --test skills/goal-to-pr-execution/scripts/doc-governance-test.js
+node --test scripts/conductor/support-matrix-test.js
 node --test skills/goal-to-pr-execution/scripts/portability-test.js
 node skills/goal-to-pr-execution/scripts/validate-work-records.js
 node skills/goal-to-pr-execution/scripts/check-docs.js

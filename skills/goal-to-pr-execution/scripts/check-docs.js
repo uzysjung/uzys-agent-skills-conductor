@@ -31,8 +31,8 @@ const { execFileSync } = require('child_process');
 const {
   lintDocument,
   findBrokenLinks,
-  extractInternalLinks,
-  resolveLink,
+  checkIndex,
+  parseStatusPaths,
 } = require('./lib/doc-governance');
 
 /**
@@ -103,11 +103,24 @@ function walkMarkdown(root, dir, exclude, acc = []) {
 
 // ─── git ─────────────────────────────────────────────────────────────────────
 
-function git(root, args) {
+/**
+ * Run git and return stdout, or null when the command fails.
+ *
+ * `trim` defaults to true because every other caller wants a bare SHA or an
+ * empty string. `git status --porcelain` is the exception and must opt out:
+ * its lines begin with a two-character status field, so an ordinary modified
+ * file arrives as " M path" and trimming the *output* silently eats the leading
+ * space of line one. The first path of every run then read as "ath" onwards and
+ * matched no anchor, so its dirty warning was dropped — and that warning is the
+ * one saying the next commit will fail CI. Found by asking why ADR-0001 stayed
+ * quiet about an anchor it names that was plainly modified.
+ */
+function git(root, args, { trim = true } = {}) {
   try {
-    return execFileSync('git', args, {
+    const out = execFileSync('git', args, {
       cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim();
+    });
+    return trim ? out.trim() : out;
   } catch {
     return null;
   }
@@ -136,12 +149,9 @@ function makeDrift(root) {
   const commitCache = new Map();
   const dirtyFiles = new Set();
 
-  const status = git(root, ['status', '--porcelain=v1', '-uall']);
+  const status = git(root, ['status', '--porcelain=v1', '-uall'], { trim: false });
   if (status !== null) {
-    for (const line of status.split('\n')) {
-      const p = line.slice(3).trim();
-      if (p) dirtyFiles.add(p.split(' -> ').pop());
-    }
+    for (const p of parseStatusPaths(status)) dirtyFiles.add(p);
   }
 
   const lastCommit = p => {
@@ -261,31 +271,20 @@ function main() {
       console.error(`ERROR: indexPath "${cfg.indexPath}" resolves outside the repository`);
       process.exit(1);
     }
-    if (!fs.existsSync(indexAbs)) {
-      reports.push({ rel: cfg.indexPath, errors: ['documentation index is missing'], warnings: [] });
-      totalErrors++;
-    } else {
-      // Require a real, resolvable link — not a name that happens to appear in
-      // prose. Mentioning a document is not indexing it: the point of the index
-      // is that a reader can get there from here.
-      const indexContent = fs.readFileSync(indexAbs, 'utf8');
-      const linked = new Set(
-        extractInternalLinks(indexContent)
-          .map(t => resolveLink(cfg.indexPath, t))
-          .filter(Boolean)
-      );
-      const missing = files
-        .filter(isGoverned)
-        .filter(rel => rel !== cfg.indexPath)
-        .filter(rel => !linked.has(rel));
-      if (missing.length) {
-        reports.push({
-          rel: cfg.indexPath,
-          errors: missing.map(m => `governed document not listed in the index: ${m}`),
-          warnings: [],
-        });
-        totalErrors += missing.length;
-      }
+    const res = checkIndex({
+      indexPath: cfg.indexPath,
+      indexContent: fs.existsSync(indexAbs) ? fs.readFileSync(indexAbs, 'utf8') : null,
+      governedDocs: files.filter(isGoverned),
+    });
+
+    // Say when the rule stood down. A skipped check that prints nothing is
+    // indistinguishable from one that passed, and this one skips exactly where
+    // a newcomer is most likely to be wondering whether the gate works at all.
+    if (res.skipped) console.log(`index check skipped: ${res.reason}`);
+
+    if (res.errors.length) {
+      reports.push({ rel: cfg.indexPath, errors: res.errors, warnings: [] });
+      totalErrors += res.errors.length;
     }
   }
 

@@ -19,8 +19,8 @@
  *   4. Oversized documents must be split, indexed, or archived — not silently
  *      summarised away.
  *   5. Internal links must resolve, repository-wide.
- *   6. Every governed document appears in the documentation index, and every
- *      index entry resolves.
+ *   6. Every governed document appears in the documentation index — unless
+ *      nothing is governed, in which case the guarantee has no subject.
  *
  * Zero dependencies.
  */
@@ -109,6 +109,31 @@ function resolveLink(docRelPath, target) {
   if (!withoutAnchor) return null; // pure in-page anchor
   const decoded = decodeURIComponent(withoutAnchor);
   return path.posix.normalize(path.posix.join(path.posix.dirname(docRelPath), decoded));
+}
+
+// ─── git porcelain ───────────────────────────────────────────────────────────
+
+/**
+ * Extract the paths from `git status --porcelain=v1` output.
+ *
+ * Every entry is exactly two status characters followed by a space, so the path
+ * begins at column 3. The caller must pass the output **untrimmed**: for an
+ * unstaged modification the first status character is a space, so trimming the
+ * output strips it from line one only, and that line's path then reads from the
+ * wrong offset and matches nothing. It was silently costing the first dirty file
+ * of every run its warning.
+ *
+ * A rename arrives as `R  old -> new`; the new path is the one that exists.
+ */
+function parseStatusPaths(statusOutput) {
+  const paths = [];
+  for (const line of statusOutput.split('\n')) {
+    if (line.length <= 3) continue;
+    const entry = line.slice(3).trim();
+    if (!entry) continue;
+    paths.push(entry.split(' -> ').pop());
+  }
+  return paths;
 }
 
 // ─── Rules ───────────────────────────────────────────────────────────────────
@@ -278,11 +303,69 @@ function findBrokenLinks({ relPath, content, exists }) {
   return broken;
 }
 
+/**
+ * The documentation-index rule: every governed document must be reachable from
+ * one index, by a link that resolves — not by a name that happens to appear in
+ * prose. Mentioning a document is not indexing it.
+ *
+ * @param {object} input
+ * @param {string} input.indexPath          repo-relative path of the index
+ * @param {string|null} input.indexContent  the index's contents, or null when the file is absent
+ * @param {string[]} input.governedDocs     repo-relative paths of the governed documents that exist
+ * @returns {{errors: string[], skipped: boolean, reason: string|null}}
+ */
+function checkIndex({ indexPath, indexContent, governedDocs }) {
+  // The index never has to list itself. Reaching it is the reader's starting
+  // point, not something the index provides.
+  const required = governedDocs.filter(p => p !== indexPath);
+
+  // Nothing governed means the guarantee is vacuously true: an index would
+  // establish reachability for zero documents. Demanding the file anyway is a
+  // check with no subject, and it fails the one person most likely to hit it —
+  // someone who has just copied the starter config and has not written a
+  // governed document yet. See BACKLOG B12.
+  if (required.length === 0) {
+    return {
+      errors: [],
+      skipped: true,
+      reason:
+        'nothing is governed, so an index would guarantee reachability for zero documents',
+    };
+  }
+
+  if (indexContent === null) {
+    return {
+      errors: [
+        `documentation index is missing, and ${required.length} governed document(s) ` +
+        `have nowhere to be reached from`,
+      ],
+      skipped: false,
+      reason: null,
+    };
+  }
+
+  const linked = new Set(
+    extractInternalLinks(indexContent)
+      .map(t => resolveLink(indexPath, t))
+      .filter(Boolean)
+  );
+
+  return {
+    errors: required
+      .filter(p => !linked.has(p))
+      .map(p => `governed document not listed in the index: ${p}`),
+    skipped: false,
+    reason: null,
+  };
+}
+
 module.exports = {
   REQUIRED_META_FIELDS,
   parseDocMeta,
   extractInternalLinks,
   resolveLink,
+  parseStatusPaths,
   lintDocument,
   findBrokenLinks,
+  checkIndex,
 };

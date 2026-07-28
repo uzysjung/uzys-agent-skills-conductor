@@ -80,11 +80,11 @@ Positive: the skill is now self-contained in the sense that matters — the comm
 
 Positive: `check-docs.js` used to exit 0 with "no gate configured" in exactly the situation this ADR addresses. It now prints the copy-paste command that turns it on, computed from `__dirname` so the path is right whether the skill was cloned, installed as a plugin, or copied into `.agents/skills/`.
 
-Negative: the skill directory grows from one file to ten. Upstream's `idea-refine` already carries three supporting documents and a script, and the repository convention permits supporting files once content exceeds 100 lines, so this is within the existing shape — but it is more to review, and a reader looking for the prose now has to skip past the machinery.
+Negative: the skill directory grows from one file to eleven. Upstream's `idea-refine` already carries three supporting documents and a script, and the repository convention permits supporting files once content exceeds 100 lines, so this is within the existing shape — but it is more to review, and a reader looking for the prose now has to skip past the machinery.
 
 Negative: enforcement now has two homes, so every future script needs the boundary question answered rather than a default followed. Stated as a rule above, and as a row in the ownership table, so the answer is written down rather than remembered.
 
-Neutral: `scripts/conductor/` is now two files. Small, but it is the right size for what it does — it governs this fork's claims, and this fork's claims are a small thing.
+Neutral: `scripts/conductor/` is now three files — the support-claim gate, its rules, and the unit tests for those rules. Small, but it is the right size for what it does: it governs this fork's claims, and this fork's claims are a small thing. The boundary question answered itself for the test file, which is the sign the rule is a real one — `support-matrix-test.js` validates claims about four named agents against a JSON file no adopting project has, so it stays out of the skill for exactly the reason the gate it tests does.
 
 ## Migration implications
 
