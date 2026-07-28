@@ -39,7 +39,7 @@ Delete nothing. Remove the *claim* instead, and make the claim machine-checked.
 2. A cell for an agent outside the official four may only be `UNSUPPORTED` or `NOT_TESTED`. CI rejects anything else.
 3. `VERIFIED` and `PARTIAL` must cite evidence produced in this repository. An unevidenced claim fails the build.
 4. Every inherited agent carries a note recording that its files come from upstream and that Conductor does not test it.
-5. Conductor-owned prose is scanned for support verbs near an inherited agent's name.
+5. Conductor-owned prose is scanned for support verbs near an inherited agent's name. "Conductor-owned prose" means `conductor/`, the skill this fork adds, **and the fork's README in every language it is written in** — `.github/README.md` is what GitHub renders as the front page, so it is the document a stranger actually reads and the worst possible place for a claim nothing checks. A gate that scans the internal documents and skips the public one is aimed away from the target.
 
 Conductor additionally takes no dependency on `hooks/`, for the reasons in [ADR-0001](ADR-0001-enforcement-in-scripts-not-hooks.md) — the dead weight is neutralised by not building on it, not by removing it.
 

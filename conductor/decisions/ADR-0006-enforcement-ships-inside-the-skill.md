@@ -43,7 +43,10 @@ skills/goal-to-pr-execution/
   templates/doc-governance.json     ─┘ starter config, so the doc gate is not inert
 
 scripts/conductor/
-  check-support-claims.js           validates conductor/support-matrix.json
+  check-support-claims.js           validates conductor/support-matrix.json,
+                                    regenerates SUPPORT-MATRIX.md and diffs it,
+                                    and scans this fork's own prose — including
+                                    .github/README.md — for claims beyond it
   lib/support-matrix.js
   support-matrix-test.js            the rules above, unit-tested
 ```

@@ -123,6 +123,15 @@ function main() {
     if (fs.existsSync(path.join(ROOT, p))) proseFiles.push(p);
   }
 
+  // The fork's front page, in every language it is written in. GitHub renders a
+  // README from .github/ ahead of the root, so these are the documents a
+  // stranger actually reads — and therefore the worst place for an unchecked
+  // support claim. Scanning conductor/ and the skill while leaving the most-read
+  // file out would have been a gate aimed away from the target.
+  for (const p of ['.github/README.md', '.github/README.ko.md']) {
+    if (fs.existsSync(path.join(ROOT, p))) proseFiles.push(p);
+  }
+
   let claimErrors = 0;
   for (const rel of proseFiles) {
     if (rel === 'conductor/SUPPORT-MATRIX.md') continue; // generated, and lists them by design

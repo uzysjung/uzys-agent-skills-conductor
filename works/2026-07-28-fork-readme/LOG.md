@@ -1,0 +1,35 @@
+# Execution log — 2026-07-28-fork-readme
+
+<!--
+  APPEND ONLY. Never edit or delete an entry.
+-->
+
+## 2026-07-28T11:15:00Z — E1 — intake — -
+command: `-`
+exit: 0
+result: INFO
+notes: Asked for a README in English and Korean saying why this fork exists, what it changed against upstream, and how to use it. The obvious target is the root README.md, which is upstream-owned — writing there would break the no-upstream-file-modified guarantee that ARCHITECTURE.md states and every sync depends on.
+
+## 2026-07-28T11:18:00Z — E2 — intake — -
+command: `-`
+exit: 0
+result: INFO
+notes: Checked rather than assumed: GitHub's documentation states it resolves a README from the .github directory, then the repository root, then docs. So .github/README.md is the front page and the root file stays untouched. Confirmed with the user before writing, because the alternative — replacing the root README — would have needed an ADR and a change to the ownership table, and that is their call rather than mine.
+
+## 2026-07-28T11:35:00Z — E3 — build — -
+command: `-`
+exit: 0
+result: INFO
+notes: .github/README.md and .github/README.ko.md, 136 lines each. Deliberately not a translation pair by sentence — the same claims, written natively in each language. Neither restates a support status: both link to SUPPORT-MATRIX.md instead, because a status copied into prose is a status that will outlive its evidence.
+
+## 2026-07-28T11:38:00Z — E4 — build — -
+command: `bash works/2026-07-28-fork-readme/verify-readme-is-scanned.sh`
+exit: 0
+result: PASS
+notes: The scanner read conductor/ and the skill and nothing else, so the fork's front page would have been the one document where a false support claim could be published with CI green — the shape of gap B7. Added to the scanned set in the same change that created the files, and proven by putting "Conductor fully supports Cursor" in each one and requiring the gate to fail and name the file. 13 documents scanned before, 15 after.
+
+## 2026-07-28T11:41:00Z — E5 — build — -
+command: `bash works/2026-07-28-fork-readme/verify-root-readme-untouched.sh`
+exit: 0
+result: PASS
+notes: The root README.md is byte-identical to 7829ffd. Given its own fixture rather than leaning on the repository-wide check, because it is the specific file under pressure: it is the obvious place to put a fork README, and it will be the obvious place again next time.
