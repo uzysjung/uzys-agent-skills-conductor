@@ -1,6 +1,6 @@
 ---
 id: 2026-07-28-fork-readme
-status: in-progress
+status: done
 size: MICRO
 owner: uzysjung
 opened: 2026-07-28
@@ -49,10 +49,10 @@ the scanned set in the same change that creates it.
 
 | id | criterion | verify command | status | attempts |
 |----|-----------|----------------|--------|----------|
-| AC1 | Both READMEs exist, every internal link resolves, and the size policy passes | `node skills/goal-to-pr-execution/scripts/check-docs.js` | pending | 0 |
-| AC2 | The support-claim gate reads them and finds nothing to object to | `node scripts/conductor/check-support-claims.js` | pending | 0 |
-| AC3 | A false support claim placed in either README fails that gate, so AC2 is not a pass that checked nothing | `bash works/2026-07-28-fork-readme/verify-readme-is-scanned.sh` | pending | 0 |
-| AC4 | The root README.md is still byte-identical to upstream's | `bash works/2026-07-28-fork-readme/verify-root-readme-untouched.sh` | pending | 0 |
+| AC1 | Both READMEs exist, every internal link resolves, and the size policy passes | `node skills/goal-to-pr-execution/scripts/check-docs.js` | pass | 1 |
+| AC2 | The support-claim gate reads them and finds nothing to object to | `node scripts/conductor/check-support-claims.js` | pass | 1 |
+| AC3 | A false support claim placed in either README fails that gate, so AC2 is not a pass that checked nothing | `bash works/2026-07-28-fork-readme/verify-readme-is-scanned.sh` | pass | 1 |
+| AC4 | The root README.md is still byte-identical to upstream's | `bash works/2026-07-28-fork-readme/verify-root-readme-untouched.sh` | pass | 1 |
 
 ## Rollback
 

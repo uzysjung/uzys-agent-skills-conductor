@@ -39,3 +39,27 @@ command: `node skills/goal-to-pr-execution/scripts/check-docs.js`
 exit: 1
 result: FAIL
 notes: Two stale documents after committing the scanner change. Four documents anchor check-support-claims.js; I read the gate's output through `tail` and acted on the last two, so GAP-ANALYSIS.md and INDEX.md were committed one commit behind their anchor. The gate had warned about all four before the commit. The strengthened wording — "committing the anchors without it turns this warning into a failure" — described exactly what then happened, which is the second time this session that reading a truncated report cost a red build.
+
+## 2026-07-28T11:58:00Z — E7 — verify — AC1
+command: `node skills/goal-to-pr-execution/scripts/check-docs.js`
+exit: 0
+result: PASS
+notes: 105 files, 11 governed, 0 errors, 0 warnings. Two more markdown files than before and no new governed document, which is the intended shape — the READMEs are public prose, not governed documentation.
+
+## 2026-07-28T11:58:10Z — E8 — verify — AC2
+command: `node scripts/conductor/check-support-claims.js`
+exit: 0
+result: PASS
+notes: 15 Conductor-owned documents scanned, up from 13. No support claimed beyond the official four.
+
+## 2026-07-28T11:58:20Z — E9 — verify — AC3
+command: `bash works/2026-07-28-fork-readme/verify-readme-is-scanned.sh`
+exit: 0
+result: PASS
+notes: A false claim appended to each README makes the gate fail and name the file. Without this, AC2 would be a pass that proved only that two unscanned files contain no claims.
+
+## 2026-07-28T11:58:30Z — E10 — verify — AC4
+command: `bash works/2026-07-28-fork-readme/verify-root-readme-untouched.sh`
+exit: 0
+result: PASS
+notes: README.md byte-identical to 7829ffd, and the fork's front page exists at .github/README.md.
