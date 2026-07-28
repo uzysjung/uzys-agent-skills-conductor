@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node skills/goal-to-pr-execution/scripts/check-docs.js && node scripts/conductor/check-support-claims.js
-verified_at_sha: faea23b
+verified_at_sha: efab9a7
 anchors:
   - scripts/conductor/check-support-claims.js
   - skills/goal-to-pr-execution/SKILL.md

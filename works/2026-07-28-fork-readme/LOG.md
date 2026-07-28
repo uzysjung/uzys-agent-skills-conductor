@@ -33,3 +33,9 @@ command: `bash works/2026-07-28-fork-readme/verify-root-readme-untouched.sh`
 exit: 0
 result: PASS
 notes: The root README.md is byte-identical to 7829ffd. Given its own fixture rather than leaning on the repository-wide check, because it is the specific file under pressure: it is the obvious place to put a fork README, and it will be the obvious place again next time.
+
+## 2026-07-28T11:50:00Z — E6 — verify — -
+command: `node skills/goal-to-pr-execution/scripts/check-docs.js`
+exit: 1
+result: FAIL
+notes: Two stale documents after committing the scanner change. Four documents anchor check-support-claims.js; I read the gate's output through `tail` and acted on the last two, so GAP-ANALYSIS.md and INDEX.md were committed one commit behind their anchor. The gate had warned about all four before the commit. The strengthened wording — "committing the anchors without it turns this warning into a failure" — described exactly what then happened, which is the second time this session that reading a truncated report cost a red build.

@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node skills/goal-to-pr-execution/scripts/check-docs.js
-verified_at_sha: bc9e83a
+verified_at_sha: efab9a7
 anchors:
   - skills/goal-to-pr-execution/scripts/check-docs.js
   - skills/goal-to-pr-execution/scripts/validate-work-records.js
@@ -69,8 +69,10 @@ node --test scripts/conductor/support-matrix-test.js                    # suppor
 node --test skills/goal-to-pr-execution/scripts/portability-test.js     # install-and-run path
 node skills/goal-to-pr-execution/scripts/validate-work-records.js       # work records under works/
 node skills/goal-to-pr-execution/scripts/check-docs.js                  # links, size, freshness, drift, index
-node scripts/conductor/check-support-claims.js                          # evidence-backed claims
+node scripts/conductor/check-support-claims.js                          # evidence-backed claims, front page included
 ```
+
+The fork's front page is [`.github/README.md`](../.github/README.md) ([한국어](../.github/README.ko.md)), not the root `README.md` — GitHub resolves `.github/` first, so upstream's README stays byte-identical and this fork still has something to say on arrival. Both are inside the support-claim scan.
 
 Upstream's own gates still apply and are re-run in `.github/workflows/conductor-checks.yml`:
 
