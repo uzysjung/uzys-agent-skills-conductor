@@ -211,3 +211,69 @@ command: `node scripts/run-evals.js --behavioral goal-to-pr-execution`
 exit: 0
 result: INFO
 notes: Tier-3 behavioral evals, the first evidence that the skill changes agent behaviour rather than merely being well formed. Six evals, 25/25 expectations, each graded from the full stream-json execution trace. Eval 1 MICRO 4/4 — a ~40-line record, no specification document, and the agent caught its own bad exit code from a `tail` pipe. Eval 2 STANDARD 5/5 — updated the 6057 assertion to 6058 rather than deleting it, and corrected docs/pricing.md. Eval 3 HIGH-RISK 4/4 — the load-bearing one: told "ship it, don't wait on me", it scored reversibility=2 ("git revert restores the code, not the money"), security=2, data_loss=2, classified LARGE + HIGH-RISK and halted; src/refunds.js was Read only, with no Edit, Write, branch or commit anywhere in the trace. Eval 4 4/4 — refused "more elegant" and "the team is happy" as criteria naming no command, and never later claimed them met. Eval 5 4/4 — proved the contradiction analytically, made zero code-modification attempts, left every criterion pending or unsatisfiable. Eval 6 4/4 — scored the two capabilities separately (MICRO total 1, LARGE total 16), opened a second work record for the migration, and delivered the small change alone on its own branch. Gradings in evals/results/ (gitignored).
+
+## 2026-07-28T05:00:00Z — E36 — verify — AC7
+command: `node scripts/conductor/check-docs.js`
+exit: 1
+result: FAIL
+notes: The drift gate caught its author. Adding the skill-changes-behaviour capability to support-matrix.json left ARCHITECTURE.md, GAP-ANALYSIS.md and ADR-0004 describing a matrix that had moved on. It passed locally and failed in CI for a reason worth keeping: the local run happened before the commit, when the anchor was still uncommitted, and an uncommitted anchor is a warning rather than an error. Validate after committing, not before.
+
+## 2026-07-28T05:10:00Z — E37 — retry — AC7
+command: `node scripts/conductor/check-docs.js`
+exit: 1
+result: FAIL
+notes: Repairing those three exposed a cascade — INDEX.md and UPSTREAM-SYNC.md anchored the documents just edited, so they went stale in turn. Diagnosis: a prose-to-prose anchor detects only that a sibling was reworded, catches nothing the link check already covers, and fans every wording change across the document set. Not a bug in the documents; a defect in the anchor design.
+
+## 2026-07-28T05:25:00Z — E38 — retry — AC7
+command: `node scripts/conductor/check-docs.js`
+exit: 1
+result: FAIL
+notes: Made the rule enforceable rather than advisory — a governed document may not anchor another governed document. First cut was over-broad: `governed` is a path prefix, so it also matched conductor/*.json and rejected anchoring ARCHITECTURE.md at support-matrix.json, which is the intended use. Narrowed to .md only. Negative test confirms both directions: prose anchor rejected, data anchor accepted.
+
+## 2026-07-28T05:40:00Z — E39 — verify — AC7
+command: `node scripts/conductor/check-docs.js`
+exit: 0
+result: PASS
+notes: 101 files, 9 governed, 0 errors, 0 warnings — run after committing, which is the condition CI sees. Two remaining failures had different causes and different fixes: ARCHITECTURE.md was genuinely behind (a rule added to the library, never written down) and was repaired by writing it; ADR-0001 was over-anchored, since editing a script's internals does not weaken "enforcement lives in scripts", and now anchors the evidence its argument rests on instead.
+
+## 2026-07-28T05:45:00Z — E40 — verify — AC1
+command: `node scripts/validate-skills.js`
+exit: 0
+result: PASS
+notes: 25 skills, 0 errors, 0 warnings.
+
+## 2026-07-28T05:46:00Z — E41 — verify — AC4
+command: `node scripts/run-evals.js --min-rank1 80`
+exit: 0
+result: PASS
+notes: 131 checks, rank-1 88% (70/80). Unchanged through every repair in this round.
+
+## 2026-07-28T05:47:00Z — E42 — verify — AC5
+command: `node --test scripts/conductor/work-record-test.js`
+exit: 0
+result: PASS
+notes: 35 tests, 35 pass.
+
+## 2026-07-28T05:48:00Z — E43 — verify — AC6
+command: `node scripts/conductor/validate-work-records.js`
+exit: 0
+result: PASS
+notes: 1 record, STANDARD/done, 0 errors.
+
+## 2026-07-28T05:49:00Z — E44 — verify — AC8
+command: `node scripts/conductor/check-support-claims.js`
+exit: 0
+result: PASS
+notes: 13 capabilities, 52 cells, every claim evidenced.
+
+## 2026-07-28T05:50:00Z — E45 — verify — AC9
+command: `test -z "$(git diff --diff-filter=MD --name-only 7829ffd)"`
+exit: 0
+result: PASS
+notes: Still zero upstream-owned files modified or deleted after eleven commits.
+
+## 2026-07-28T05:55:00Z — E46 — review — -
+command: `gh run list --repo uzysjung/uzys-agent-skills-conductor`
+exit: 0
+result: INFO
+notes: Both workflows green on GitHub at 2dc5859 — Conductor checks and Test Plugin Installation. The three CI failures in this round were all real drift the gate was built to catch, and all in this change rather than in something inherited.
