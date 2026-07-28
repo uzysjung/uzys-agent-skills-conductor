@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node --test skills/goal-to-pr-execution/scripts/work-record-test.js && node --test skills/goal-to-pr-execution/scripts/doc-governance-test.js && node --test scripts/conductor/support-matrix-test.js && node skills/goal-to-pr-execution/scripts/check-docs.js
-verified_at_sha: bc9e83a
+verified_at_sha: 5122a75
 anchors:
   - skills/goal-to-pr-execution/scripts/lib/work-record.js
   - skills/goal-to-pr-execution/scripts/lib/doc-governance.js
@@ -48,6 +48,33 @@ Later work adds to this list rather than starting its own. B11 and B12 came from
 | B15 | Branch coverage in the two newly tested libraries is not complete: a second HTML comment in a document, blank and colon-less lines inside a governance block, a whitespace-only `source` satisfying the citation rule, a matrix with no `inheritedAgents` key, the legend's row order, and the truncation suffixes on drift messages all survive mutation | None is load-bearing on its own; together they are the difference between "every export is touched" and "every rule is pinned" | Work through the branch list in the review's coverage table. Lower priority than B14, which covers rules nothing tests at all |
 | B13 | `LOG.md` cannot record a run that was *expected* to fail: `result: PASS` with a non-zero exit is rejected, so an expected-failure check has to be demoted to `build` / INFO and stops counting as evidence for a criterion | Found immediately — the harness self-check that proves `mutation-proof.sh` can say no exits 1 by design, and there was no honest way to log it as a verification. Harmless here; wrong for any work whose acceptance criterion *is* a non-zero exit, which is most negative testing | Add an `expect:` field, or a `result: PASS-ON-FAIL`, so the log can state the expected exit rather than assuming zero |
 | B10 | Policy constants survive mutation — `MICRO_MAX_TOTAL`, `LARGE_MIN_TOTAL`, `MAX_RETRIES_PER_CRITERION` are not pinned, and classification rule 2 (any dimension at 2 and total ≥ 12) has no test | Changing a threshold breaks no test, so the boundary can move unnoticed | Assert each constant's value and add a case per rule. `doc-governance.js`'s `REQUIRED_META_FIELDS` and `support-matrix.js`'s `STATUSES`, `EVIDENCE_REQUIRED`, `STATUS_MEANING` and agent labels are pinned by value in B9; `work-record.js` is the one still open, and its constants are also the only ones `mutation-proof.sh` does not cover |
+
+## Deletion cases from the necessity audit
+
+Four adversarial auditors were asked whether everything this fork adds on top of upstream is strictly necessary, and were given the measurements up front so they could spend their effort judging rather than counting. **Of 9,203 added lines across 55 files, roughly 7,250 (79%) survived; the sustained deletion cases total about 1,950 lines.** None of them removes a guarantee that has ever fired.
+
+These are cases, not decisions. Each is recorded with what would be lost, so that acting on one is a judgement made against a stated cost rather than a tidy-up.
+
+| # | Lines | Remove | What is lost |
+|---|---|---|---|
+| D1 | ~400 | The `notes:` prose on **passing** log entries. Keep it on the 16 `FAIL` entries — they are this fork's only corpus of real defects | Nothing the gate reads: it parses `command`, `exit`, `result` and the criterion id |
+| D2 | 302 | The four fixtures that have never fired — `verify-vacuous-index.sh`, `verify-readme-is-scanned.sh`, `verify-root-readme-untouched.sh`, `verify-provenance.sh` | Nothing automatic. **No CI job runs any fixture under `works/`** — the two that *have* caught defects (`mutation-proof.sh`, `verify-dirty-anchor-warning.sh`) are also unwired, which is the more useful half of this finding |
+| D3 | ~210 | The ten-dimension risk vector and the state diagram in `SKILL.md` | The pre-declared approval gate for LARGE work. It has never fired: across five records no escalating dimension has ever scored **2**. ADR-0002 records the decision, so this is revertible |
+| D4 | 218 | ADR-0005 outright; fold ADR-0001 and ADR-0004 into ARCHITECTURE's ownership table | ADR-0005 weighed nothing — force-pushing is prohibited outright, so the alternative it rejects was never available. The operative hazard is the merge-policy section of UPSTREAM-SYNC.md |
+| D5 | ~150 | `doc-governance.js`'s anchor-is-a-governed-document rule and `checkIndex`; `check-docs.js`'s size cap and index rule | Rules that govern only fork-authored prose. Compounds with generating `INDEX.md` instead of writing it |
+| D6 | ~110 | Have `conductor-upstream-sync.yml` call `conductor-checks.yml` via `workflow_call`; drop the duplication-detector regex | A second hand-maintained eleven-gate list, which was itself the drift risk |
+| D7 | ~140 | Dated facts in GAP-ANALYSIS, restatements in ARCHITECTURE, a generated INDEX, re-narration in BACKLOG | Each is a third statement of a decision already recorded twice |
+
+**Rejected: deleting `README.ko.md`.** The auditor was right that no gate read it — and that is an argument for the ten lines of Korean verbs now in the scanner, not for dropping an audience. Necessity does not decide reach. See B16.
+
+**One factual correction, recorded because the audit's own reasoning rests on it.** The synthesis states that "every escalating dimension is 0 in every record". It is not: `external_contract` is 1 in four of five records, `deployment` in two, `cross_capability` in two. What has never happened is a **2**, which is what forces LARGE. D3's premise — that the approval gate has never fired — holds; its stated evidence does not.
+
+What the audit could not settle, and what would settle it:
+
+- **Does escalation ever trigger?** Five records, one repository, all MICRO or STANDARD. Settle with ten more records, or one deliberately LARGE-shaped goal. If nothing escalates, D3 stops being a case and becomes a conclusion.
+- **35 of 56 matrix cells have no execution behind them.** Settle by running the fixtures under the other three agents.
+- **The drift gate has never seen upstream move** — every anchor is fork-owned. Settle by pointing one governed anchor at an upstream file before the next sync.
+- **Transferability.** Nobody but the author has completed a work record.
 
 ## Accepted, not scheduled
 
