@@ -4,12 +4,11 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node scripts/conductor/check-docs.js
-verified_at_sha: 7829ffd
+verified_at_sha: 0e73da5
 anchors:
-  - scripts/conductor/validate-work-records.js
-  - scripts/conductor/check-docs.js
-  - scripts/conductor/check-support-claims.js
   - hooks/hooks.json
+  - .claude-plugin/plugin.json
+  - .github/workflows/conductor-checks.yml
 -->
 
 **Status:** Accepted · 2026-07-28
@@ -62,6 +61,8 @@ Negative: Node is now a hard requirement for the enforcement layer. The reposito
 None. No existing behaviour changes; the scripts are additive. Existing `hooks/` files are untouched and keep working exactly as before for anyone using them.
 
 ## Upstream synchronization implications
+
+This ADR anchors the *evidence* for its claim — the one wired hook, the plugin manifest that ships none, and the workflow that runs the scripts — rather than the scripts themselves. Editing a script's internals does not weaken "enforcement lives in scripts", so anchoring at them would have reported drift on every unrelated change.
 
 Minimal by construction. All new code is under `scripts/conductor/`, a directory upstream does not have. No upstream script is modified, so an upstream change to `scripts/validate-skills.js` or `scripts/lib/skill-lint.js` merges without conflict.
 

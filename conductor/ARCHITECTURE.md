@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node scripts/conductor/validate-work-records.js && node scripts/conductor/check-docs.js && node scripts/conductor/check-support-claims.js
-verified_at_sha: d1541e8
+verified_at_sha: 0e73da5
 anchors:
   - scripts/conductor/lib/work-record.js
   - scripts/conductor/lib/doc-governance.js
@@ -120,6 +120,8 @@ Required sections scale with size: MICRO needs three, LARGE needs nine. A MICRO 
 And for Conductor-owned documents, a `<!-- conductor:doc -->` block declaring `owner`, `last_verified`, `verified_by`, `verified_at_sha`, and `anchors`.
 
 **Freshness is never a bare date.** `verified_by` must name a runnable command — `manual`, `review`, `n/a` are rejected — so "still current" can be re-established rather than re-asserted.
+
+**Anchors point at code or data, never at another governed document.** A prose-to-prose anchor cascades — reword one document and every document naming it goes stale — while detecting nothing the link check does not already cover. That is enforced, not merely advised, after one capability added to `support-matrix.json` turned five documents red in sequence. The same lesson applies to anchor choice generally: anchor at what a document *claims*, not at everything it mentions.
 
 **Drift is detected by commit recency**, not by a hand-maintained SHA: an anchor whose last commit is newer than the document's last commit is stale, and stale fails CI. Changing code and its documentation in one commit produces no drift, which is exactly the behaviour worth rewarding. `verified_at_sha` is kept as auditable provenance, not as the drift mechanism — keeping a hand-written SHA current is precisely the bookkeeping that rots.
 
