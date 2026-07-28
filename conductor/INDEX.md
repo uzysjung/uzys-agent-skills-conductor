@@ -24,6 +24,7 @@ Conductor is a fork of [`addyosmani/agent-skills`](https://github.com/addyosmani
 | [GAP-ANALYSIS.md](GAP-ANALYSIS.md) | What upstream already does, what it does not, and the evidence for each |
 | [SUPPORT-MATRIX.md](SUPPORT-MATRIX.md) | Which agents are supported, to what degree, backed by what evidence — **generated** |
 | [UPSTREAM-SYNC.md](UPSTREAM-SYNC.md) | How upstream changes get in, and what to do when they conflict |
+| [BACKLOG.md](BACKLOG.md) | Confirmed review findings carried deliberately, and what would close each |
 
 ## Decisions
 

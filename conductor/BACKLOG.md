@@ -1,0 +1,56 @@
+# Known gaps, carried deliberately
+
+<!-- conductor:doc
+owner: uzysjung
+last_verified: 2026-07-28
+verified_by: node --test scripts/conductor/work-record-test.js && node scripts/conductor/check-docs.js
+verified_at_sha: df2e2b7
+anchors:
+  - scripts/conductor/lib/work-record.js
+  - scripts/conductor/lib/doc-governance.js
+  - scripts/conductor/lib/support-matrix.js
+  - scripts/conductor/work-record-test.js
+-->
+
+Findings from the independent review that were **confirmed real** and deliberately not fixed in the P0 foundation. None is a BLOCKER or HIGH — those were all closed before merge. Recorded here because deferred work that lives only in a reviewer's head is indistinguishable from work nobody noticed.
+
+Method: six independent read-only reviewers, each finding handed to a separate agent instructed to refute it. 79 raw → 62 serious → 30 confirmed, 32 refuted. What follows is the confirmed set that survives in the code today.
+
+## Enforcement can still be walked around
+
+| # | Gap | Why it matters | What would close it |
+|---|---|---|---|
+| B1 | `parseTable` splits on every `|`, so a criterion or verify command containing a pipe is corrupted — and it is corrupted *inside the sealed block* | A perfectly ordinary command (`npm test \| tee log`) silently changes what the baseline sealed | Honour `\|` escaping, or move commands to a fenced block outside the table |
+| B2 | Copying or renaming a `works/<id>/` directory resets every history-dependent check | The append-only and re-seal rules both compare against the previous commit *of that path*. A fresh path has no history, so both pass vacuously | Bind the record to its identity — carry the first-commit SHA in the frontmatter and verify the directory has continuous history |
+| B3 | A whitespace-only commit to a governed document clears its drift | Drift is commit recency, so touching a document "refreshes" it without re-verifying anything | Compare content hashes rather than commit times, or require `last_verified` to advance |
+| B4 | Sections outside `FROZEN_SECTIONS` — Affected documentation, Rollback, Migration strategy — can be edited after the seal without breaking it | The required-section check still catches deletion, but silent rewriting of a rollback plan is invisible | Extend the seal, or add a second seal over the obligations |
+| B5 | Log ordering is a lexicographic compare over a timestamp regex that accepts impossible times (`2026-13-45T99:99:99Z`) | Ordering can be gamed with a malformed but accepted timestamp | Parse and validate as a real date, then compare numerically |
+
+## Claims are less pinned than they look
+
+| # | Gap | Why it matters | What would close it |
+|---|---|---|---|
+| B6 | "Exactly four official agents" is pinned nowhere, and `evidence` is validated only by string length | A fifth agent could be added as `VERIFIED` with twelve characters of plausible-looking text and CI would pass | Pin the expected official set in the linter; require evidence to name a command or a `path:line` |
+| B7 | The prose scanner does not read `SUPPORT-MATRIX.md`, and the free text inside `support-matrix.json` is never scanned | A false claim written into an `evidence` or `note` field renders into the published table with CI green | Scan the rendered output too, exempting only the section that lists inherited agents by design |
+
+## Duplication and test coverage
+
+| # | Gap | Why it matters | What would close it |
+|---|---|---|---|
+| B8 | The classification rules are restated in five places — `work-record.js`, `ARCHITECTURE.md`, ADR-0002, `SKILL.md`, `templates/WORK.md` — and had **already drifted** (the skill said four HIGH-RISK dimensions; the code says five) | Restatement is how documentation lies. The drift was found by review, not by a check | Generate the prose table from the constants, or add a check that the numbers agree |
+| B9 | `doc-governance.js` and `support-matrix.js` have **no unit tests**. Their rules are exercised only end-to-end | `work-record.js` has 35 tests; these two have zero, and they hold the documentation and support-claim guarantees | A test file each, in the same shape as `work-record-test.js` |
+| B10 | Policy constants survive mutation — `MICRO_MAX_TOTAL`, `LARGE_MIN_TOTAL`, `MAX_RETRIES_PER_CRITERION` are not pinned, and classification rule 2 (any dimension at 2 and total ≥ 12) has no test | Changing a threshold breaks no test, so the boundary can move unnoticed | Assert each constant's value and add a case per rule |
+
+## Accepted, not scheduled
+
+These are properties of the design rather than defects, stated so nobody mistakes them for guarantees.
+
+- **Risk scores are self-assessed.** The validator checks internal consistency, not honesty. A deliberately dishonest vector passes; it is visible in review because the record is committed. Owned by [ADR-0002](decisions/ADR-0002-risk-vector-classification.md).
+- **The prose support-claim scanner is a heuristic.** It requires a support verb before an agent name within a short window and can be evaded by rephrasing. The authoritative gate is the JSON schema check. Owned by [ADR-0004](decisions/ADR-0004-prune-claims-not-files.md).
+- **A skills-CLI-only install gets the workflow, not the gates.** The CLI copies `skills/<name>/` and nothing else. Disclosed in the skill itself; relocating the scripts into the skill directory would close it and is tracked in [GAP-ANALYSIS.md](GAP-ANALYSIS.md) under Hypotheses.
+
+## Fixed before merge, listed so the record is not read as clean
+
+Every BLOCKER and HIGH, plus several MEDIUM: the CI-vacuous history checks, the self-resealable baseline, `__dirname`-bound validation targets, third-party code executed under `contents:write`, shell injection from upstream filenames, unconsumed `continue-on-error` gate outcomes, `SIGPIPE` on large sync batches, evidence untied to the sealed command, retry counts untied to the log, the four-versus-five dimension contradiction, duplicate-key parser disagreement, empty-value frontmatter truthiness, basename-substring index matching, and the size policy applying to files this fork may not edit.
+
+The narrative, including the three consecutive CI failures the drift gate raised against its own author, is in [`works/2026-07-28-conductor-p0-foundation/LOG.md`](../works/2026-07-28-conductor-p0-foundation/LOG.md).
