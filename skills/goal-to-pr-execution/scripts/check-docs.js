@@ -63,16 +63,26 @@ function resolveRoot(argv) {
  * correct whether this skill was cloned, installed as a plugin, or copied into
  * .agents/skills/ by the skills CLI — three different paths, one true answer.
  */
-function templateHint() {
+function templateHint(root) {
   const abs = path.join(__dirname, '..', 'templates', 'doc-governance.json');
-  const rel = path.relative(process.cwd(), abs);
+  // Relative to the repository root, not to the shell's cwd: the destination in
+  // the same instruction is root-anchored, so a cwd-anchored source would send
+  // someone standing in a subdirectory to write the config where nothing reads it.
+  const rel = path.relative(root, abs);
   return rel.startsWith('..') ? abs : rel;
 }
 
 function loadConfig(root) {
   const configPath = path.join(root, 'conductor', 'doc-governance.json');
   if (!fs.existsSync(configPath)) return null;
-  return JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  try {
+    return JSON.parse(fs.readFileSync(configPath, 'utf8'));
+  } catch (err) {
+    // A raw SyntaxError stack is a poor reward for someone who just adopted the
+    // gate and left a trailing comma in it.
+    console.error(`ERROR: ${configPath} is not valid JSON — ${err.message}`);
+    process.exit(1);
+  }
 }
 
 // ─── Filesystem walk ─────────────────────────────────────────────────────────
@@ -182,8 +192,8 @@ function main() {
     // most expensive kind of green.
     console.log(
       `No conductor/doc-governance.json under ${ROOT} — this project has no documentation ` +
-      `gate configured, so nothing was checked. Enable it with:\n\n` +
-      `    mkdir -p conductor && cp ${templateHint()} conductor/doc-governance.json\n`
+      `gate configured, so nothing was checked. From ${ROOT}, enable it with:\n\n` +
+      `    mkdir -p conductor && cp ${templateHint(ROOT)} conductor/doc-governance.json\n`
     );
     console.log('0 markdown file(s) checked — 0 error(s) — PASSED');
     process.exit(0);
@@ -244,7 +254,13 @@ function main() {
 
   // ── Documentation index consistency ───────────────────────────────────────
   if (!linksOnly && cfg.indexPath) {
-    const indexAbs = path.join(ROOT, cfg.indexPath);
+    const indexAbs = path.resolve(ROOT, cfg.indexPath);
+    // The config travels into other people's repositories, so a path that
+    // escapes the root is a configuration bug worth naming rather than following.
+    if (indexAbs !== ROOT && !indexAbs.startsWith(ROOT + path.sep)) {
+      console.error(`ERROR: indexPath "${cfg.indexPath}" resolves outside the repository`);
+      process.exit(1);
+    }
     if (!fs.existsSync(indexAbs)) {
       reports.push({ rel: cfg.indexPath, errors: ['documentation index is missing'], warnings: [] });
       totalErrors++;

@@ -53,14 +53,14 @@ Conductor's guarantees are enforced by Node scripts and CI, never by agent hooks
 
 ### Enforcement scripts are present and runnable after a skills-CLI install
 
-What this row claims is presence and runnability, nothing more. Whether a given agent chooses to run the gates is a different question, answered by the skill-changes-behaviour row. Uniform across agents because the gates are plain Node with no agent API, and because the CLI installs the same directory for all four. See ADR-0006.
+What this row claims is presence and runnability, nothing more. Whether a given agent chooses to run the gates is a different question, answered by the skill-changes-behaviour row. Uniform across agents because the gates are plain Node with no agent API, and because the CLI installs the same directory for all four. The install below was performed with the real CLI against this fork, not reproduced. See ADR-0006.
 
 | Agent | Status | Evidence or source |
 |---|---|---|
-| Claude Code | `VERIFIED` | `node --test skills/goal-to-pr-execution/scripts/portability-test.js` 8/8 pass. It copies the skill into .agents/skills/<name>/ of a scratch git repository, symlinks .claude/skills/<name> at it as the CLI does, and runs validate-work-records.js through that symlink: exit 0, reporting on the scratch repository rather than on Conductor. |
-| Codex | `VERIFIED` | Same test, same .agents/skills/<name>/ layout Codex loads from. Directory copying was measured against the real CLI first: installing upstream idea-refine alone produced .agents/skills/idea-refine/scripts/idea-refine.sh at mode 755 (GAP-ANALYSIS F5b). |
-| OpenCode | `VERIFIED` | Same test, same .agents/skills/<name>/ layout OpenCode scans. Directory copying measured against the real CLI (GAP-ANALYSIS F5b). |
-| Antigravity | `VERIFIED` | Same test, same .agents/skills/<name>/ layout Antigravity documents as its workspace skill path. Directory copying measured against the real CLI (GAP-ANALYSIS F5b). |
+| Claude Code | `VERIFIED` | Real install: `npx skills@latest add https://github.com/uzysjung/uzys-agent-skills-conductor/tree/conductor-portable-proof --skill goal-to-pr-execution -y` into an empty git repository placed all 10 files, including scripts/lib/ at depth 2 and templates/ as a sibling directory, and symlinked .claude/skills/goal-to-pr-execution at it. `node .claude/skills/goal-to-pr-execution/scripts/validate-work-records.js` through that symlink exited 0 naming the host repository; `node --test .agents/skills/goal-to-pr-execution/scripts/work-record-test.js` from the install passed 35/35. |
+| Codex | `VERIFIED` | Same real install, same `.agents/skills/<name>/` layout this agent loads from — the CLI reported all four among its targets in that run. Not separately re-run per agent: the gates are plain Node reading files and git, so agent identity cannot change the exit code. `portability-test.js` guards the layout on every CI run. |
+| OpenCode | `VERIFIED` | Same real install, same `.agents/skills/<name>/` layout this agent loads from — the CLI reported all four among its targets in that run. Not separately re-run per agent: the gates are plain Node reading files and git, so agent identity cannot change the exit code. `portability-test.js` guards the layout on every CI run. |
+| Antigravity | `VERIFIED` | Same real install, same `.agents/skills/<name>/` layout this agent loads from — the CLI reported all four among its targets in that run. Not separately re-run per agent: the gates are plain Node reading files and git, so agent identity cannot change the exit code. `portability-test.js` guards the layout on every CI run. |
 
 ### Portable skill installed into a project by the skills CLI
 

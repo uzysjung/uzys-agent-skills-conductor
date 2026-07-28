@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node skills/goal-to-pr-execution/scripts/check-docs.js
-verified_at_sha: 99deb00
+verified_at_sha: c280583
 anchors:
   - skills/goal-to-pr-execution/scripts/check-docs.js
   - skills/goal-to-pr-execution/scripts/validate-work-records.js
@@ -55,7 +55,7 @@ These are validated by CI and are authoritative over any prose that describes th
 | `scripts/validate-work-records.js` | Work-record gate, and `--freeze` for classification |
 | `scripts/check-docs.js` | Documentation gate — links, size, freshness, drift |
 | `scripts/work-record-test.js` | 35 invariant tests for the work-record rules |
-| `scripts/portability-test.js` | Proves the above survive being installed elsewhere |
+| `scripts/portability-test.js` | Reproduces a skills-CLI install into a scratch repository and runs the gates there. It imitates the CLI rather than invoking it — see B11 |
 | `templates/WORK.md`, `templates/LOG.md` | Baseline and append-only evidence-log templates |
 | `templates/doc-governance.json` | Starter config, so the documentation gate is not inert in a fresh project |
 

@@ -40,10 +40,20 @@ const SKILL_DIR = path.resolve(__dirname, '..');
  * `git rev-parse --show-toplevel` resolves it — comparing the two without this
  * fails for a reason that has nothing to do with the thing under test.
  */
+/**
+ * Git subcommands must not inherit the caller's git environment. Under
+ * `git rebase --exec`, `git bisect run`, or a hook, GIT_DIR and GIT_WORK_TREE
+ * override cwd — and this file is the only distributed script that writes git
+ * state, so an inherited GIT_INDEX_FILE would let `git add -A` stage a deletion
+ * of every file in the caller's real working tree.
+ */
+const CLEAN_GIT_ENV = { ...process.env };
+for (const k of Object.keys(CLEAN_GIT_ENV)) if (k.startsWith('GIT_')) delete CLEAN_GIT_ENV[k];
+
 function makeInstall() {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'conductor-portability-')));
 
-  const git = args => execFileSync('git', args, { cwd: root, stdio: 'ignore' });
+  const git = args => execFileSync('git', args, { cwd: root, stdio: 'ignore', env: CLEAN_GIT_ENV });
   git(['init', '-q']);
   git(['config', 'user.email', 'test@example.invalid']);
   git(['config', 'user.name', 'portability test']);
@@ -69,18 +79,46 @@ function makeInstall() {
 /** Run an installed script against the scratch repository. */
 function runGate(root, installed, script, args = []) {
   const res = spawnSync(process.execPath, [path.join(installed, 'scripts', script), ...args], {
-    cwd: root, encoding: 'utf8',
+    cwd: root, encoding: 'utf8', env: CLEAN_GIT_ENV,
   });
   return { code: res.status, out: `${res.stdout || ''}${res.stderr || ''}` };
 }
 
 function withInstall(fn) {
-  const ctx = makeInstall();
+  // The scratch directory is created inside the try, not before it: a throw
+  // between mkdtemp and the first commit — git missing, a global commit.gpgsign,
+  // symlink permission on Windows — would otherwise leak a full copy of the
+  // skill into the temp directory on every run, forever.
+  let ctx = null;
   try {
+    ctx = makeInstall();
     return fn(ctx);
   } finally {
-    fs.rmSync(ctx.root, { recursive: true, force: true });
+    if (ctx) fs.rmSync(ctx.root, { recursive: true, force: true });
   }
+}
+
+/**
+ * The `cp <source> <dest>` path a gate prints when it finds nothing configured.
+ * Returned so a test can check the source actually exists — asserting only the
+ * shape of the string lets a wrong path pass forever, which is how a
+ * remediation instruction rots without anyone noticing.
+ */
+function printedCopySource(out, destBasename) {
+  for (const raw of out.split('\n')) {
+    const line = raw.trim();
+    // Line-based rather than one regex over the whole output: a destination may
+    // legitimately contain a space (`works/$(date +%F)-my-goal/WORK.md`), which
+    // silently defeats the obvious \S+ pattern.
+    if (!line.endsWith(destBasename)) continue;
+    // `cp` need not start the line — the documentation hint reads
+    // `mkdir -p conductor && cp <source> conductor/doc-governance.json`.
+    const at = line.lastIndexOf('cp ');
+    if (at === -1) continue;
+    const src = line.slice(at + 3).trim().split(/\s+/)[0];
+    if (src) return src;
+  }
+  return null;
 }
 
 // ─── The skill ships what it names ───────────────────────────────────────────
@@ -93,11 +131,22 @@ test('every script the skill names is a script the skill ships', () => {
 
   assert.ok(named.size > 0, 'SKILL.md names no gate command — the Verification section lost its teeth');
 
-  withInstall(({ installed }) => {
+  withInstall(({ root, installed }) => {
     for (const script of named) {
+      const abs = path.join(installed, 'scripts', script);
+      assert.ok(fs.existsSync(abs),
+        `SKILL.md tells the reader to run ${script}, but an install does not contain it`);
+
+      // Present is not the same as runnable. Load each one in the installed
+      // layout so a require reaching outside the skill — the exact failure this
+      // skill's own relocation was meant to remove — fails here rather than in
+      // a user's terminal. `--check` parses; requiring it resolves the graph.
+      const loaded = spawnSync(process.execPath,
+        ['-e', `require(${JSON.stringify(abs)})`],
+        { cwd: root, encoding: 'utf8', env: { ...CLEAN_GIT_ENV, NODE_OPTIONS: '' } });
       assert.ok(
-        fs.existsSync(path.join(installed, 'scripts', script)),
-        `SKILL.md tells the reader to run ${script}, but an install does not contain it`
+        !/Cannot find module/.test(`${loaded.stdout}${loaded.stderr}`),
+        `${script} is installed but cannot resolve its own requires:\n${loaded.stderr}`
       );
     }
   });
@@ -133,6 +182,11 @@ test('the installed skill points at nothing outside itself', () => {
       for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const abs = path.join(dir, entry.name);
         if (entry.isDirectory()) { walk(abs); continue; }
+        // Regular files only. A symlink is neither isDirectory() nor isFile()
+        // here, and readFileSync follows it — one pointed at /dev/zero reads
+        // until the process dies, and one pointed at a directory throws EISDIR
+        // with a message that names nothing useful.
+        if (!entry.isFile()) continue;
         // A command naming a path the install does not have is a checklist item
         // the reader cannot run — the exact failure ADR-0006 exists to remove.
         if (fs.readFileSync(abs, 'utf8').includes(NEEDLE)) offenders.push(path.relative(installed, abs));
@@ -154,8 +208,16 @@ test('the work-record gate runs from the install and targets the host project', 
     assert.strictEqual(bare.code, 0, bare.out);
     assert.match(bare.out, new RegExp(root.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
       'the validator did not name the project it validated');
-    assert.match(bare.out, /cp .*templates\/WORK\.md/,
-      'an empty project was told nothing about how to start a record');
+
+    // Not just the shape of the instruction — the file it names. A hint that
+    // points at nothing is worse than no hint: it is followed, `cp` fails, and
+    // the reader concludes the gate is broken.
+    for (const tpl of ['WORK.md', 'LOG.md']) {
+      const src = printedCopySource(bare.out, tpl);
+      assert.ok(src, `the empty-project message does not say how to create ${tpl}`);
+      assert.ok(fs.existsSync(path.resolve(root, src)),
+        `the message tells the reader to copy ${src}, which does not exist`);
+    }
   });
 });
 
@@ -203,23 +265,32 @@ test('the documentation gate is inert until configured, and says how', () => {
   withInstall(({ root, installed }) => {
     const unconfigured = runGate(root, installed, 'check-docs.js');
     assert.strictEqual(unconfigured.code, 0, unconfigured.out);
-    assert.match(unconfigured.out, /cp .*templates\/doc-governance\.json conductor\/doc-governance\.json/,
-      'an unconfigured project was not told how to turn the gate on');
+
+    const src = printedCopySource(unconfigured.out, 'doc-governance.json');
+    assert.ok(src, 'an unconfigured project was not told how to turn the gate on');
+    assert.ok(fs.existsSync(path.resolve(root, src)),
+      `the message tells the reader to copy ${src}, which does not exist`);
   });
 });
 
 test('the shipped starter config makes the documentation gate bite', () => {
   withInstall(({ root, installed }) => {
+    // Copy it exactly the way the tool said to, from the path the tool printed.
+    const printed = printedCopySource(runGate(root, installed, 'check-docs.js').out, 'doc-governance.json');
     fs.mkdirSync(path.join(root, 'conductor'), { recursive: true });
-    fs.copyFileSync(
-      path.join(installed, 'templates', 'doc-governance.json'),
-      path.join(root, 'conductor', 'doc-governance.json')
-    );
+    fs.copyFileSync(path.resolve(root, printed), path.join(root, 'conductor', 'doc-governance.json'));
 
-    // The starter config governs docs/ and requires an index that links every
-    // governed document. Build exactly that. The index is a governed document
-    // like any other, so it carries a block too — only design.md is left bare.
-    const sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+    // Following the instruction must not immediately turn the build red. A
+    // starter config that fails on a project with nothing to govern teaches the
+    // reader that the gate is broken, and they are not wrong to think so.
+    const asAdopted = runGate(root, installed, 'check-docs.js');
+    assert.strictEqual(asAdopted.code, 0,
+      `the starter config fails on the project it was just copied into:\n${asAdopted.out}`);
+
+    // The starter config governs docs/. The index is a governed document like
+    // any other, so it carries a block too — only design.md is left bare.
+    const sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'],
+      { cwd: root, encoding: 'utf8', env: CLEAN_GIT_ENV }).trim();
     const block = [
       '<!-- conductor:doc',
       'owner: scratch',

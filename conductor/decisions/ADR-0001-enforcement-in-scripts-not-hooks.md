@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node skills/goal-to-pr-execution/scripts/check-docs.js
-verified_at_sha: 0e73da5
+verified_at_sha: c280583
 anchors:
   - hooks/hooks.json
   - .claude-plugin/plugin.json

@@ -68,9 +68,12 @@ function resolveRoot(argv) {
  * correct whether this skill was cloned, installed as a plugin, or copied into
  * .agents/skills/ by the skills CLI — three different paths, one true answer.
  */
-function templateHint(name) {
+function templateHint(root, name) {
   const abs = path.join(__dirname, '..', 'templates', name);
-  const rel = path.relative(process.cwd(), abs);
+  // Relative to the repository root, not to the shell's cwd: the destination in
+  // the same instruction is root-anchored, so a cwd-anchored source would send
+  // someone standing in a subdirectory to write the record where nothing reads it.
+  const rel = path.relative(root, abs);
   return rel.startsWith('..') ? abs : rel;
 }
 
@@ -175,10 +178,10 @@ function main() {
 
   if (!fs.existsSync(WORKS_DIR)) {
     console.log(
-      `No works/ directory under ${ROOT} — nothing to validate. Start a record with:\n\n` +
+      `No works/ directory under ${ROOT} — nothing to validate. From ${ROOT}, start a record with:\n\n` +
       `    mkdir -p works/$(date +%F)-my-goal\n` +
-      `    cp ${templateHint('WORK.md')} works/$(date +%F)-my-goal/WORK.md\n` +
-      `    cp ${templateHint('LOG.md')}  works/$(date +%F)-my-goal/LOG.md\n`
+      `    cp ${templateHint(ROOT, 'WORK.md')} works/$(date +%F)-my-goal/WORK.md\n` +
+      `    cp ${templateHint(ROOT, 'LOG.md')}  works/$(date +%F)-my-goal/LOG.md\n`
     );
     console.log('0 work records checked — 0 error(s) — PASSED');
     process.exit(0);

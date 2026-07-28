@@ -45,10 +45,12 @@
   ],
 
   "$indexPathComment": [
-    "A document that must link to every governed document. The check fails when one is missing,",
-    "so the index cannot silently fall behind. Set to null to disable."
+    "A document that must link to every governed document, so the index cannot silently fall",
+    "behind. Starts as null deliberately: a missing index is a hard failure, and shipping a",
+    "default that points at a file a fresh project does not have means following the setup",
+    "instruction turns the build red immediately. Set it once you have an index to enforce."
   ],
-  "indexPath": "docs/INDEX.md",
+  "indexPath": null,
 
   "$forkOwnedComment": [
     "Paths you own and may edit. The size policy is an ERROR here and a WARNING everywhere else,",

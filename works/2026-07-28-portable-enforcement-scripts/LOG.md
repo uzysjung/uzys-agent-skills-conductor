@@ -165,3 +165,105 @@ command: `node scripts/validate-commands.js && node scripts/run-evals.js --min-r
 exit: 0
 result: PASS
 notes: Triggered by E26. Re-ran each stale document's own verified_by command rather than editing the SHA to silence it — ADR-0003 still holds (8 commands, no new one added) and ADR-0004 still holds (no inherited file deleted, one evidenced claim added), so both were re-verified at b6fce73 and stamped. Also widened the dirty-anchor warning to state its consequence, since a warning that does not say it will become a failure reads as noise. That edit touches doc-governance.js, so ARCHITECTURE.md and BACKLOG.md — which anchor it — are re-verified in the same commit.
+
+## 2026-07-28T04:53:00Z — E28 — verify — AC3
+command: `node skills/goal-to-pr-execution/scripts/check-docs.js`
+exit: 0
+result: PASS
+notes: 103 files, 11 governed, 0 errors, 0 warnings — run after committing, which is the only run that means anything. An uncommitted anchor is a warning and a committed one is an error, so a clean pre-commit result proves less than it appears to.
+
+## 2026-07-28T04:55:00Z — E29 — review — -
+command: `-`
+exit: 0
+result: INFO
+notes: Three independent read-only reviewers launched in fresh contexts, one lens each — correctness/regression, security/CI-integrity, claim honesty. No reviewer could edit, and none called another. Within the declared bounds: 3 of a maximum 8 subagents, 3 concurrent of a maximum 4, orchestration depth 1.
+
+## 2026-07-28T04:57:00Z — E30 — verify — -
+command: `npx -y skills@latest add https://github.com/uzysjung/uzys-agent-skills-conductor/tree/conductor-portable-proof --skill goal-to-pr-execution -y`
+exit: 0
+result: PASS
+notes: The real installer, against this fork, for this skill — not a reproduction. All 10 files landed, including scripts/lib/ at depth 2 and templates/ as a second sibling directory, neither of which the earlier idea-refine measurement had shown. A slash-free branch was needed because the CLI splits its /tree/<ref> URL at the first slash and read "conductor" as the branch name.
+
+## 2026-07-28T04:58:30Z — E31 — verify — -
+command: `node .claude/skills/goal-to-pr-execution/scripts/validate-work-records.js && node --test .agents/skills/goal-to-pr-execution/scripts/work-record-test.js`
+exit: 0
+result: PASS
+notes: Run inside the freshly installed project. The validator through Claude Code's symlink named the host repository, not Conductor; 35/35 unit tests ran from the install. templateHint() resolved to `.agents/skills/goal-to-pr-execution/templates/…` — the third install shape, which no test had exercised before.
+
+## 2026-07-28T05:00:00Z — E32 — verify — -
+command: `mkdir -p conductor && cp .agents/skills/goal-to-pr-execution/templates/doc-governance.json conductor/doc-governance.json && node .agents/skills/goal-to-pr-execution/scripts/check-docs.js`
+exit: 1
+result: FAIL
+notes: Following the tool's own printed instruction verbatim turned the build red immediately — the starter config pointed indexPath at docs/INDEX.md in a project with no docs/ directory. Found by doing what the documentation says rather than by reading it. The record template's forcing function, tested the same way, behaved correctly: the copied record refused to validate until classified.
+
+## 2026-07-28T05:05:00Z — E33 — review — -
+command: `-`
+exit: 0
+result: INFO
+notes: Reviews in. Correctness: 0 BLOCKER, 0 HIGH — the move is clean, 7 renames intact, git log --follow reaches pre-move history, g9 consumed by Gate verdict and proven to fail the job under a simulated failure. Security: 0 BLOCKER, 0 HIGH — deletion path sound, three-job permission split intact with g9 on the read-only side, every subprocess argv-form. Honesty: 0 BLOCKER, 2 HIGH.
+
+## 2026-07-28T05:06:00Z — E34 — review — -
+command: `-`
+exit: 0
+result: INFO
+notes: Both HIGHs confirmed by measurement rather than accepted on assertion. (1) The support matrix claimed VERIFIED for "after a skills-CLI install" on evidence that was a reproduction; correct at the time it was written, and closed by E30, which the reviewer could not see. Recording the evidence was the missing step, and that was my omission. (2) Seven governed documents cited a verified_at_sha at which their own verified_by command did not exist: `git ls-tree -r <sha> -- skills/goal-to-pr-execution/scripts` is empty at all five SHAs. Also confirmed: "23 of 24 upstream skills ship dead links" was never measured, and the real figure is 11 of 24.
+
+## 2026-07-28T05:12:00Z — E35 — retry — -
+command: `-`
+exit: 0
+result: INFO
+notes: Triggered by E33/E34. Fixed all 3 MEDIUM and all 8 LOW findings rather than deferring: quadratic backtracking in the fence stripper, two portability assertions that checked a path's shape instead of its existence, a presence check that never executed what it found, a temp-directory leak on early throw, unscrubbed GIT_* inheritance, a readFileSync that followed symlinks out of the install, a missing `if: always()` that let a gate failure suppress the duplication scan, an unguarded JSON.parse of an adopter's config, indexPath containment, and remediation text anchored at the shell's cwd rather than the repository root. Two limitations were deliberately not closed and are recorded as B11 and B12.
+
+## 2026-07-28T05:14:00Z — E36 — verify — -
+command: `node -e '...'` (see LOG note — timing harness over both regex forms)
+exit: 0
+result: PASS
+notes: ReDoS fix measured, not assumed. A 500 KB unterminated fence took 113,523 ms under the original pattern and 1 ms under the atomic-group form. Output is byte-identical across all 107 tracked markdown files, so the fix changes cost and nothing else.
+
+## 2026-07-28T05:16:00Z — E37 — verify — AC8
+command: `node --test skills/goal-to-pr-execution/scripts/portability-test.js`
+exit: 0
+result: PASS
+notes: 8/8 with the strengthened assertions, and the strengthening was itself proven by mutation. Breaking templateHint() the way the reviewer described — templates/ assumed under scripts/ — now fails 2 tests naming the missing path, where before it passed 8/8. Adding a shipped script that requires outside the skill now fails 1 test, where before it passed.
+
+## 2026-07-28T05:18:00Z — E38 — docs — -
+command: `-`
+exit: 0
+result: INFO
+notes: Every governed document's verified_by command re-run for real, then all 11 re-stamped at c280583 — a commit where those commands actually exist. Corrected: the 23-of-24 figure to the measured 11 of 24; ADR-0006's file counts (nine to ten, four to three); its claim that the move needed "no code change beyond comments", which its own Consequences section contradicted; and its "Migration implications: None", which the drift failure at E26 had already disproved.
+
+## 2026-07-28T05:20:00Z — E39 — verify — AC1
+command: `node --test skills/goal-to-pr-execution/scripts/work-record-test.js`
+exit: 0
+result: PASS
+notes: 35/35 after every review fix.
+
+## 2026-07-28T05:20:10Z — E40 — verify — AC2
+command: `node skills/goal-to-pr-execution/scripts/validate-work-records.js`
+exit: 0
+result: PASS
+notes: 2 records, 0 errors.
+
+## 2026-07-28T05:20:20Z — E41 — verify — AC4
+command: `node scripts/conductor/check-support-claims.js`
+exit: 0
+result: PASS
+notes: 14 capabilities, 56 cells, every claim evidenced — the portability row now cites the real install from E30 rather than the reproduction.
+
+## 2026-07-28T05:20:30Z — E42 — verify — AC5
+command: `grep -rn --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=works -e scripts/conductor/validate-work-records -e scripts/conductor/check-docs -e scripts/conductor/work-record-test -e scripts/conductor/lib/work-record -e scripts/conductor/lib/doc-governance . ; test $? -eq 1`
+exit: 0
+result: PASS
+notes: Still no live reference to a moved script's old path.
+
+## 2026-07-28T05:20:40Z — E43 — verify — AC6
+command: `node scripts/validate-skills.js`
+exit: 0
+result: PASS
+notes: 25 skills, 0 errors — the skill directory is now ten files and upstream's validator still reads only SKILL.md.
+
+## 2026-07-28T05:20:50Z — E44 — verify — AC7
+command: `node scripts/run-evals.js --min-rank1 80`
+exit: 0
+result: PASS
+notes: rank-1 88% (70/80), unchanged.

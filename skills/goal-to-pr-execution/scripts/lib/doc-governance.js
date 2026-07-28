@@ -83,7 +83,16 @@ function parseDocMeta(content) {
 function extractInternalLinks(content) {
   const links = [];
   // Strip fenced code blocks so example links in docs are not checked.
-  const prose = content.replace(/^(`{3,})[^\n]*\n[\s\S]*?^\1\s*$/gm, '');
+  //
+  // `(?=(`{3,}))\1` is the JavaScript idiom for an atomic group: the lookahead
+  // takes the longest run of backticks and \1 consumes exactly that, so the
+  // opening fence cannot backtrack into shorter runs. Without it, a line of
+  // 500,000 backticks with no closing fence drives a full lazy scan to EOF once
+  // per candidate run length — measured at 113 seconds, against 1 millisecond
+  // here, with byte-identical output across all 107 tracked markdown files.
+  // This matters because these scripts are now installed into other people's
+  // repositories and run over markdown nobody here reviewed.
+  const prose = content.replace(/^(?=(`{3,}))\1[^\n]*\n[\s\S]*?^\1\s*$/gm, '');
   const re = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
   let m;
   while ((m = re.exec(prose)) !== null) {

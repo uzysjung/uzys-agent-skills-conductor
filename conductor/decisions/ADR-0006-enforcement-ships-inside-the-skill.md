@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node --test skills/goal-to-pr-execution/scripts/portability-test.js
-verified_at_sha: 99deb00
+verified_at_sha: c280583
 anchors:
   - skills/goal-to-pr-execution/scripts/validate-work-records.js
   - skills/goal-to-pr-execution/scripts/check-docs.js
@@ -48,7 +48,7 @@ scripts/conductor/
 
 The boundary is a question, not a habit: **would a project that installed only this skill need this file?** A work record is the skill's own artifact, so its validator travels. Conductor's claims about which of four agents it has actually tested are meaningless in someone else's repository, so that validator does not.
 
-Every relocated script already resolved its target repository from the working directory rather than from `__dirname` — a property added for a different reason, and the reason this move needs no code change beyond comments.
+Every relocated script already resolved its target repository from the working directory rather than from `__dirname` — a property added for a different reason, and the reason the move itself required no logic change. The scripts did change: each gained a `templateHint()` that derives the shipped templates' location from `__dirname`, so the remediation text it prints is correct in all three install shapes rather than in the one the author happened to be standing in.
 
 ## Alternatives considered
 
@@ -72,13 +72,15 @@ Every relocated script already resolved its target repository from the working d
 
 ## Consequences
 
-Positive: an install carries the guarantees rather than a description of them. This is verified rather than argued — `portability-test.js` reproduces the copy the CLI performs into a scratch repository and runs the gates there, so a future change that breaks the install-and-run path fails CI instead of being discovered by a user.
+Positive: an install carries the guarantees rather than a description of them. Verified two ways, because neither alone is enough. Once with the real CLI against this fork — 10 files installed, gates run from the copy, 35/35 from the install. And on every CI run by `portability-test.js`, which *reproduces* the copy into a scratch repository rather than performing it.
+
+The distinction is the coverage boundary. A change made **here** that breaks the install-and-run path fails CI. A change made **in the skills CLI** to how it copies a skill breaks installs while the test stays green, because the test imitates the CLI rather than invoking it. That gap is tracked as B11 in [BACKLOG.md](../BACKLOG.md) and closing it needs a scheduled job that installs from the network.
 
 Positive: the skill is now self-contained in the sense that matters — the commands `SKILL.md` names, and the templates it tells the reader to copy from, are present wherever `SKILL.md` is.
 
 Positive: `check-docs.js` used to exit 0 with "no gate configured" in exactly the situation this ADR addresses. It now prints the copy-paste command that turns it on, computed from `__dirname` so the path is right whether the skill was cloned, installed as a plugin, or copied into `.agents/skills/`.
 
-Negative: the skill directory grows from one file to nine. Upstream's `idea-refine` already carries four supporting files and a script, and the repository convention permits supporting files once content exceeds 100 lines, so this is within the existing shape — but it is more to review, and a reader looking for the prose now has to skip past the machinery.
+Negative: the skill directory grows from one file to ten. Upstream's `idea-refine` already carries three supporting documents and a script, and the repository convention permits supporting files once content exceeds 100 lines, so this is within the existing shape — but it is more to review, and a reader looking for the prose now has to skip past the machinery.
 
 Negative: enforcement now has two homes, so every future script needs the boundary question answered rather than a default followed. Stated as a rule above, and as a row in the ownership table, so the answer is written down rather than remembered.
 
@@ -86,7 +88,7 @@ Neutral: `scripts/conductor/` is now two files. Small, but it is the right size 
 
 ## Migration implications
 
-None inside this repository: the change is `git mv` plus text edits, recorded as renames so `git blame` and `git log --follow` still reach the original authorship.
+The change is `git mv` plus text edits, recorded as renames so `git blame` and `git log --follow` still reach the original authorship. It is not free inside this repository, and the cost is worth naming because it recurs whenever a governed path moves: every document anchoring a relocated file goes stale the moment the move is committed, and each one must have its own `verified_by` command re-run and its provenance re-stamped. Eleven documents needed that here, and the first attempt caught only nine — the two that were missed failed CI, which is the gate working rather than a surprise.
 
 For an installation that already copied the skill: nothing breaks, because it holds its own copy at the paths it was installed with. Re-running `npx skills add` replaces the directory silently — the skills CLI overwrites without diff, backup, or prompt, which is recorded as `UNSUPPORTED` for existing-file protection in [SUPPORT-MATRIX.md](../SUPPORT-MATRIX.md) and is a property of the CLI, not of this change.
 

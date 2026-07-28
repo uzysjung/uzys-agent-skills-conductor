@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node skills/goal-to-pr-execution/scripts/check-docs.js
-verified_at_sha: ecdfe27
+verified_at_sha: c280583
 anchors:
   - .github/workflows/conductor-upstream-sync.yml
 -->

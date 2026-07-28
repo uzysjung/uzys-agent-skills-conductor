@@ -286,7 +286,12 @@ jobs:
             exit 1
           fi
           echo "All gates passed." >> "$GITHUB_STEP_SUMMARY"
+      # if: always() matters. Without it this is skipped whenever Gate verdict
+      # exits 1, and the pull request still tells the reviewer that duplication
+      # signals are in the run summary — where the section is simply absent.
+      # An absent section reads as "none detected", which is the opposite.
       - name: Detect upstream features that now duplicate Conductor
+        if: always()
         continue-on-error: true
         env:
           MERGE_BASE: ${{ needs.sync.outputs.merge_base }}
