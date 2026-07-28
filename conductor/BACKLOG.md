@@ -65,6 +65,18 @@ These are cases, not decisions. Each is recorded with what would be lost, so tha
 | D6 | ~110 | Have `conductor-upstream-sync.yml` call `conductor-checks.yml` via `workflow_call`; drop the duplication-detector regex | A second hand-maintained eleven-gate list, which was itself the drift risk |
 | D7 | ~140 | Dated facts in GAP-ANALYSIS, restatements in ARCHITECTURE, a generated INDEX, re-narration in BACKLOG | Each is a third statement of a decision already recorded twice |
 
+**Costed afterwards, and four of the seven cannot be carried out.** The audit proposed them without running anything; [`verify-blocked-deletions.sh`](../works/2026-07-28-audit-executability/verify-blocked-deletions.sh) demonstrates the first two rather than asserting them.
+
+| Case | Verdict | Why |
+|---|---|---|
+| D1 (~400) | **blocked** | `LOG.md` is append-only and the rule is enforced. Trimming a `notes:` line on a committed entry fails `validate-work-records.js`. The largest case is the one that cannot be done at all |
+| D2 (302) | **blocked** | Every fixture under `works/` is the verify command of exactly one acceptance criterion. Deleting one leaves a criterion marked `pass` naming a command nobody can run — and the gate does **not** notice, so the damage is silent. That silence is its own gap |
+| D3 (210) | **premature** | "The approval gate has never fired" rests on five records, all MICRO or STANDARD. Settle it before removing the gate, not by removing it |
+| D5 (150) | **premature** | Removes rules built and tested days earlier, on the same never-fired argument |
+| D4 (218) · D6 (110) · D7 (140) | **executable** | ~468 lines total |
+
+So the real headline is **~468 lines removable, not ~1,950**. A deletion list nobody has costed is how the next reader starts the same four dead ends.
+
 **Rejected: deleting `README.ko.md`.** The auditor was right that no gate read it — and that is an argument for the ten lines of Korean verbs now in the scanner, not for dropping an audience. Necessity does not decide reach. See B16.
 
 **One factual correction, recorded because the audit's own reasoning rests on it.** The synthesis states that "every escalating dimension is 0 in every record". It is not: `external_contract` is 1 in four of five records, `deployment` in two, `cross_capability` in two. What has never happened is a **2**, which is what forces LARGE. D3's premise — that the approval gate has never fired — holds; its stated evidence does not.
