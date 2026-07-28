@@ -1,0 +1,392 @@
+name: Conductor upstream sync
+
+# Fetches addyosmani/agent-skills, merges it onto a sync branch, runs every
+# gate, and opens a draft pull request. It never merges to the default branch
+# and never force-pushes — the automation stops at "here is a validated
+# proposal".
+#
+# SPLIT INTO THREE JOBS ON PURPOSE. After the merge, the working tree contains
+# third-party code from a repository that accepts community pull requests. Any
+# job that *executes* that code must not hold a token that can write to this
+# repository, or landing a commit upstream becomes a way to write here.
+#
+#   sync      contents:write   git only, executes no repository code
+#   validate  contents:read    runs the merged code, cannot write
+#   report    pull-requests:write  runs gh only, executes no repository code
+
+on:
+  schedule:
+    # Mondays 06:00 UTC. Upstream lands in merge bursts, so weekly batches the
+    # noise without letting the fork drift far enough to make conflicts hard.
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Report what would happen without pushing a branch or opening a PR'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: conductor-upstream-sync
+  cancel-in-progress: false
+
+env:
+  UPSTREAM_URL: https://github.com/addyosmani/agent-skills.git
+  UPSTREAM_BRANCH: main
+
+jobs:
+  # ─────────────────────────────────────────────────────────────────────────
+  # Holds contents:write. Runs git and nothing else — no node, no npm, no
+  # script from either repository. `git merge` does not execute repository
+  # content, so untrusted code is never run while this token is present.
+  # ─────────────────────────────────────────────────────────────────────────
+  sync:
+    name: Merge upstream onto a sync branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      behind: ${{ steps.fetch.outputs.behind }}
+      ahead: ${{ steps.fetch.outputs.ahead }}
+      upstream_sha: ${{ steps.fetch.outputs.upstream_sha }}
+      merge_base: ${{ steps.fetch.outputs.merge_base }}
+      branch: ${{ steps.fetch.outputs.branch }}
+      conflicts: ${{ steps.merge.outputs.conflicts }}
+      pushed: ${{ steps.push.outputs.pushed }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Identify the merge robot
+        run: |
+          git config user.name  'conductor-sync[bot]'
+          git config user.email 'conductor-sync@users.noreply.github.com'
+          # Reuse previously recorded conflict resolutions. This is what makes a
+          # long-lived fork sustainable: a conflict in a file we have already
+          # reconciled once resolves itself on every later sync.
+          git config rerere.enabled true
+
+      - name: Fetch upstream
+        id: fetch
+        run: |
+          set -euo pipefail
+          git remote add upstream "$UPSTREAM_URL" 2>/dev/null || \
+            git remote set-url upstream "$UPSTREAM_URL"
+          git fetch upstream "$UPSTREAM_BRANCH" --no-tags
+
+          UPSTREAM_SHA="$(git rev-parse "upstream/$UPSTREAM_BRANCH")"
+          BASE_SHA="$(git rev-parse HEAD)"
+          MERGE_BASE="$(git merge-base HEAD "upstream/$UPSTREAM_BRANCH")"
+          BEHIND="$(git rev-list --count "HEAD..upstream/$UPSTREAM_BRANCH")"
+          AHEAD="$(git rev-list --count "upstream/$UPSTREAM_BRANCH..HEAD")"
+
+          {
+            echo "upstream_sha=$UPSTREAM_SHA"
+            echo "base_sha=$BASE_SHA"
+            echo "merge_base=$MERGE_BASE"
+            echo "behind=$BEHIND"
+            echo "ahead=$AHEAD"
+            echo "branch=conductor/upstream-sync-${UPSTREAM_SHA:0:12}-${GITHUB_RUN_NUMBER}"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo "### Upstream sync"
+            echo ""
+            echo "| | |"
+            echo "|---|---|"
+            echo "| upstream HEAD | \`$UPSTREAM_SHA\` |"
+            echo "| fork HEAD | \`$BASE_SHA\` |"
+            echo "| merge base | \`$MERGE_BASE\` |"
+            echo "| commits behind | $BEHIND |"
+            echo "| commits ahead | $AHEAD |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Stop early when already current
+        if: steps.fetch.outputs.behind == '0'
+        run: echo "Already up to date with upstream — nothing to sync." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Merge upstream onto a sync branch
+        id: merge
+        if: steps.fetch.outputs.behind != '0'
+        run: |
+          set -uo pipefail
+          git checkout -b "${{ steps.fetch.outputs.branch }}"
+
+          # Merge, not rebase: rebasing a published fork rewrites history and
+          # would require a force push, which this fork forbids. Merge also
+          # preserves upstream authorship as-is. See ADR-0005.
+          if git merge --no-ff --no-edit "upstream/$UPSTREAM_BRANCH"; then
+            echo "conflicts=false" >> "$GITHUB_OUTPUT"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "Clean merge." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "conflicts=true" >> "$GITHUB_OUTPUT"
+            {
+              echo ""
+              echo "**Conflicts** — a human must resolve these:"
+              echo ""
+              echo '```'
+              git diff --name-only --diff-filter=U || true
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            # Commit the conflict markers so the pull request shows exactly what
+            # collided rather than silently discarding one side. The PR is opened
+            # as a draft and titled CONFLICTS so this cannot be merged by accident.
+            git add -A
+            git commit -m "sync: merge upstream ${{ steps.fetch.outputs.upstream_sha }} (CONFLICTED — needs resolution)" --no-verify
+          fi
+
+      - name: Summarize what changed upstream
+        if: steps.fetch.outputs.behind != '0'
+        env:
+          MERGE_BASE: ${{ steps.fetch.outputs.merge_base }}
+        run: |
+          set -uo pipefail
+          # Commit subjects and paths come from a third-party repository, so they
+          # are written inside fenced blocks: a crafted subject must not be able
+          # to forge headings or checklists a reviewer might act on.
+          {
+            echo ""
+            echo "### Upstream commits in this sync"
+            echo ""
+            echo '```'
+            git log --no-merges --format='%h %s' "$MERGE_BASE..upstream/$UPSTREAM_BRANCH" | head -60 || true
+            echo '```'
+            echo ""
+            echo "### Files changed"
+            echo ""
+            echo '```'
+            git diff --stat "$MERGE_BASE" "upstream/$UPSTREAM_BRANCH" | tail -40 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Push the sync branch
+        id: push
+        if: steps.fetch.outputs.behind != '0' && !inputs.dry_run
+        run: |
+          set -euo pipefail
+          git push origin "${{ steps.fetch.outputs.branch }}"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Report dry run
+        if: steps.fetch.outputs.behind != '0' && inputs.dry_run
+        run: |
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Dry run — merged locally, nothing pushed, no pull request opened." >> "$GITHUB_STEP_SUMMARY"
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # Runs the merged tree — including upstream's scripts — so it gets a
+  # read-only token. If a malicious commit ever lands upstream, the worst it
+  # can do here is fail the build.
+  # ─────────────────────────────────────────────────────────────────────────
+  validate:
+    name: Validate the merged tree
+    needs: sync
+    if: needs.sync.outputs.behind != '0' && needs.sync.outputs.pushed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.sync.outputs.branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # Every gate runs even after one fails, so the pull request reports the
+      # whole picture instead of stopping at the first problem.
+      - name: Upstream — skill structure
+        id: g1
+        continue-on-error: true
+        run: node scripts/validate-skills.js
+
+      - name: Upstream — command parity
+        id: g2
+        continue-on-error: true
+        run: node scripts/validate-commands.js
+
+      - name: Upstream — eval runner
+        id: g3
+        continue-on-error: true
+        run: node --test scripts/run-evals-test.js
+
+      - name: Upstream — skill evals and routing floor
+        id: g4
+        continue-on-error: true
+        run: node scripts/run-evals.js --min-rank1 80
+
+      - name: Conductor — work-record rules
+        id: g5
+        continue-on-error: true
+        run: node --test scripts/conductor/work-record-test.js
+
+      - name: Conductor — work records
+        id: g6
+        continue-on-error: true
+        run: node scripts/conductor/validate-work-records.js
+
+      - name: Conductor — documentation
+        id: g7
+        continue-on-error: true
+        run: node scripts/conductor/check-docs.js
+
+      - name: Conductor — support claims
+        id: g8
+        continue-on-error: true
+        run: node scripts/conductor/check-support-claims.js
+
+
+      # continue-on-error above exists so the report is complete, not so
+      # failures are ignored. Collect the outcomes and fail the job — that
+      # result is what the report job reads to title the pull request.
+      - name: Gate verdict
+        if: always()
+        env:
+          OUTCOMES: >-
+            skills:${{ steps.g1.outcome }}
+            commands:${{ steps.g2.outcome }}
+            eval-runner:${{ steps.g3.outcome }}
+            evals:${{ steps.g4.outcome }}
+            work-record-rules:${{ steps.g5.outcome }}
+            work-records:${{ steps.g6.outcome }}
+            docs:${{ steps.g7.outcome }}
+            support-claims:${{ steps.g8.outcome }}
+        run: |
+          set -uo pipefail
+          FAILED=""
+          for pair in $OUTCOMES; do
+            name="${pair%%:*}"
+            outcome="${pair##*:}"
+            [ "$outcome" = "success" ] || FAILED="$FAILED $name"
+          done
+          {
+            echo ""
+            echo "### Gate results"
+            echo ""
+            for pair in $OUTCOMES; do echo "- \`$pair\`"; done
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$FAILED" ]; then
+            echo "Failing gates:$FAILED" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::upstream sync validation failed:$FAILED"
+            exit 1
+          fi
+          echo "All gates passed." >> "$GITHUB_STEP_SUMMARY"
+      - name: Detect upstream features that now duplicate Conductor
+        continue-on-error: true
+        env:
+          MERGE_BASE: ${{ needs.sync.outputs.merge_base }}
+          UPSTREAM_REF: ${{ needs.sync.outputs.upstream_sha }}
+        run: |
+          set -uo pipefail
+          # A retirement prompt, not a gate. If upstream grows its own answer to
+          # something Conductor added, the fork should shrink rather than carry
+          # two implementations.
+          #
+          # Filenames come from a third-party repository, so they are untrusted:
+          # read NUL-separated and pass as argv. Interpolating a filename into a
+          # shell string would let an upstream contributor execute code here.
+          {
+            echo ""
+            echo "### Possible duplication with Conductor"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          CHANGED=()
+          while IFS= read -r -d '' path; do
+            CHANGED+=("$path")
+          done < <(git diff --name-only -z "$MERGE_BASE" "$UPSTREAM_REF" -- || true)
+
+          if [ "${#CHANGED[@]}" -eq 0 ]; then
+            echo "No changed files to scan." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          FOUND=0
+          for pattern in 'goal-to-pr' 'work-record' 'WORK\.md' 'support-matrix' 'doc-drift' 'documentation drift' 'MICRO.*STANDARD.*LARGE'; do
+            HITS="$(git grep -l -i -E -- "$pattern" "$UPSTREAM_REF" -- "${CHANGED[@]}" || true)"
+            if [ -n "$HITS" ]; then
+              {
+                echo "- pattern \`$pattern\` now appears in:"
+                echo '```'
+                printf '%s\n' "$HITS" | head -20 || true
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+              FOUND=1
+            fi
+          done
+          [ "$FOUND" -eq 0 ] && echo "None detected." >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+
+  # ─────────────────────────────────────────────────────────────────────────
+  # Holds pull-requests:write. Deliberately does NOT check out the merged tree
+  # and runs no repository code — only the gh CLI.
+  # ─────────────────────────────────────────────────────────────────────────
+  report:
+    name: Open the draft pull request
+    needs: [sync, validate]
+    if: always() && needs.sync.outputs.pushed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Open a draft pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          CONFLICTS: ${{ needs.sync.outputs.conflicts }}
+          UPSTREAM_SHA: ${{ needs.sync.outputs.upstream_sha }}
+          BEHIND: ${{ needs.sync.outputs.behind }}
+          BRANCH: ${{ needs.sync.outputs.branch }}
+          VALIDATION: ${{ needs.validate.result }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          TITLE="sync: upstream ${UPSTREAM_SHA:0:12} (${BEHIND} commits)"
+          [ "$CONFLICTS" = "true" ] && TITLE="$TITLE — CONFLICTS"
+          [ "$VALIDATION" != "success" ] && TITLE="$TITLE — CHECKS ${VALIDATION}"
+
+          # The body is a heredoc with no secret interpolation. The only token
+          # used is the ephemeral GITHUB_TOKEN, and it is never echoed.
+          BODY_FILE="$(mktemp)"
+          cat > "$BODY_FILE" <<EOF
+          Automated upstream sync. **Do not merge without reading the checks.**
+
+          | | |
+          |---|---|
+          | upstream HEAD | \`${UPSTREAM_SHA}\` |
+          | commits behind before sync | ${BEHIND} |
+          | merge conflicts | ${CONFLICTS} |
+          | validation job | ${VALIDATION} |
+
+          Full validation output, the upstream commit list, the changed-file
+          summary, and any Conductor duplication signals are in the
+          [workflow run summary](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}).
+
+          ## Before merging
+
+          - [ ] Conflicts resolved, if any — they are committed with markers, so the diff shows the collision
+          - [ ] Every validation step passed
+          - [ ] Trigger rank-1 rate did not regress below the floor
+          - [ ] Nothing upstream added now duplicates a Conductor capability
+          - [ ] Ownership boundary still holds — see conductor/UPSTREAM-SYNC.md
+
+          Policy: this workflow never merges to the default branch and never force-pushes.
+          Rollback is \`git revert -m 1\` of the merge commit, or deleting this branch.
+          EOF
+
+          gh pr create \
+            --draft \
+            --base "$BASE_BRANCH" \
+            --head "$BRANCH" \
+            --title "$TITLE" \
+            --body-file "$BODY_FILE"

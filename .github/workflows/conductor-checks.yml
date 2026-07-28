@@ -1,0 +1,70 @@
+name: Conductor checks
+
+# Fork-owned workflow, deliberately separate from test-plugin-install.yml.
+# That file is upstream's and the most contended file in the repository — two
+# concurrent upstream PRs touch it. Keeping Conductor's gates in their own file
+# means an upstream CI change and a Conductor CI change never conflict.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conductor:
+    name: Work records, documentation, support claims
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # check-docs.js detects drift by comparing the last commit of a
+          # document against the last commit of the code it anchors, so it
+          # needs real history. A shallow clone downgrades drift errors to
+          # warnings rather than failing, but then the gate stops biting.
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Unit-test the work-record rules
+        run: node --test scripts/conductor/work-record-test.js
+
+      - name: Validate work records
+        run: node scripts/conductor/validate-work-records.js
+
+      - name: Check documentation links, size, freshness, and drift
+        run: node scripts/conductor/check-docs.js
+
+      - name: Check support claims are evidenced and the matrix is not stale
+        run: node scripts/conductor/check-support-claims.js
+
+  upstream-suite:
+    name: Upstream validation still passes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # Re-run upstream's own gates here as well. If a Conductor change ever
+      # breaks one of them, this job says so without waiting on the upstream
+      # workflow, and it keeps working if that workflow is restructured.
+      - name: Validate skills
+        run: node scripts/validate-skills.js
+
+      - name: Validate command parity
+        run: node scripts/validate-commands.js
+
+      - name: Test the eval runner
+        run: node --test scripts/run-evals-test.js
+
+      - name: Skill evals (trigger + routing)
+        run: node scripts/run-evals.js --min-rank1 80
