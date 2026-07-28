@@ -229,6 +229,16 @@ jobs:
         continue-on-error: true
         run: node --test skills/goal-to-pr-execution/scripts/work-record-test.js
 
+      - name: Conductor — documentation rules
+        id: g10
+        continue-on-error: true
+        run: node --test skills/goal-to-pr-execution/scripts/doc-governance-test.js
+
+      - name: Conductor — support-claim rules
+        id: g11
+        continue-on-error: true
+        run: node --test scripts/conductor/support-matrix-test.js
+
       - name: Conductor — skill portability
         id: g9
         continue-on-error: true
@@ -262,6 +272,8 @@ jobs:
             eval-runner:${{ steps.g3.outcome }}
             evals:${{ steps.g4.outcome }}
             work-record-rules:${{ steps.g5.outcome }}
+            doc-rules:${{ steps.g10.outcome }}
+            support-claim-rules:${{ steps.g11.outcome }}
             skill-portability:${{ steps.g9.outcome }}
             work-records:${{ steps.g6.outcome }}
             docs:${{ steps.g7.outcome }}

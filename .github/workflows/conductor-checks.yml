@@ -34,6 +34,12 @@ jobs:
       - name: Unit-test the work-record rules
         run: node --test skills/goal-to-pr-execution/scripts/work-record-test.js
 
+      - name: Unit-test the documentation rules
+        run: node --test skills/goal-to-pr-execution/scripts/doc-governance-test.js
+
+      - name: Unit-test the support-claim rules
+        run: node --test scripts/conductor/support-matrix-test.js
+
       # ADR-0006: installing the skill must install the gates. That claim is
       # easy to believe and silently broken by any edit naming a script the
       # skill does not ship, so it is tested rather than asserted.
