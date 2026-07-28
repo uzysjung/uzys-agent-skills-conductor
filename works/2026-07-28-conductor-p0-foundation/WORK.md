@@ -1,6 +1,6 @@
 ---
 id: 2026-07-28-conductor-p0-foundation
-status: in-progress
+status: done
 size: STANDARD
 owner: uzysjung
 opened: 2026-07-28
