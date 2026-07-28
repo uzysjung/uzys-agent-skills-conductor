@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node --test skills/goal-to-pr-execution/scripts/portability-test.js
-verified_at_sha: c0cce5d
+verified_at_sha: bc9e83a
 anchors:
   - skills/goal-to-pr-execution/scripts/validate-work-records.js
   - skills/goal-to-pr-execution/scripts/check-docs.js
