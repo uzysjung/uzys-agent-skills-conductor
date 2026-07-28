@@ -279,3 +279,9 @@ command: `-`
 exit: 0
 result: INFO
 notes: Four commits, each one revertable on its own: the sealed baseline, the move, the drift repair, the review fixes. Every acceptance criterion has a passing verify entry, no criterion exceeded three attempts, and both criterion edits are recorded as Scope changes rows rather than made silently. Two limitations shipped knowingly, as B11 and B12.
+
+## 2026-07-28T05:40:00Z — E47 — verify — -
+command: `npx -y skills@latest add https://github.com/uzysjung/uzys-agent-skills-conductor/tree/portability-evidence-2026-07-28 --skill goal-to-pr-execution -y`
+exit: 0
+result: PASS
+notes: The E30 evidence was pinned to a scratch branch created only to run that install, so deleting the branch would have made the cited command unrunnable — evidence that cannot be re-executed is an assertion again, which is the defect fixed at E34. A commit SHA would be the right ref and the CLI rejects one (`/tree/<40-hex>` fails), so an annotated tag was pushed at the tested commit and the install re-run against it: same 10 files, gate exit 0. GAP-ANALYSIS F5b and the support-matrix row now cite the tag. E30's entry keeps the branch it actually used — the log records what happened, not what would read better later.

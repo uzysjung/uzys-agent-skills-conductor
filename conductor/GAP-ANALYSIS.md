@@ -4,7 +4,7 @@
 owner: uzysjung
 last_verified: 2026-07-28
 verified_by: node skills/goal-to-pr-execution/scripts/check-docs.js && node scripts/conductor/check-support-claims.js
-verified_at_sha: c280583
+verified_at_sha: faea23b
 anchors:
   - scripts/conductor/check-support-claims.js
   - skills/goal-to-pr-execution/SKILL.md
@@ -25,7 +25,7 @@ Findings are split four ways: **Fact** (verified from source, docs, or a command
 | F3 | Upstream has no `package.json` and ships no installer | `gh api .../contents/package.json` → 404; `npm test` documented as "not applicable" |
 | F4 | The advertised `npx` installer is third-party (`vercel-labs/skills`), not upstream-controlled | README.md:45-57; maintainer confirms in issue #361 |
 | F5 | The skills CLI installs `skills/<name>/` and nothing outside it | Ran `npx skills@latest add addyosmani/agent-skills --all` in an empty repo: commands 0, personas 0, hooks 0, `references/` 0 |
-| F5b | It does install everything *inside* it: nested subdirectories, sibling subdirectories, and the executable bit | Two installs, both with the real CLI. Upstream's `idea-refine` alone → `.agents/skills/idea-refine/scripts/idea-refine.sh` at mode 755 beside its three loose `.md` files, which is what shows the convention is upstream's already. Then this fork's own `goal-to-pr-execution` from branch `conductor-portable-proof` → all 10 files, including `scripts/lib/` at depth 2 and `templates/` as a second sibling directory. The first install alone would not have shown either shape survives |
+| F5b | It does install everything *inside* it: nested subdirectories, sibling subdirectories, and the executable bit | Two installs, both with the real CLI. Upstream's `idea-refine` alone → `.agents/skills/idea-refine/scripts/idea-refine.sh` at mode 755 beside its three loose `.md` files, which is what shows the convention is upstream's already. Then this fork's own `goal-to-pr-execution` from tag `portability-evidence-2026-07-28` → all 10 files, including `scripts/lib/` at depth 2 and `templates/` as a second sibling directory. The first install alone would not have shown either shape survives. The ref is a tag rather than a branch so the command stays runnable after the branch it was tested on is gone; a commit SHA would have been better still, but the CLI rejects one |
 | F6 | Consequently, skill links to `references/*.md` are dead after install | `security-and-hardening/SKILL.md` links it at lines 77, 303, 427; `find . -name security-checklist.md` → 0 hits |
 | F7 | The CLI overwrites modified user files with no backup under `-y` | Wrote sentinel text into an installed SKILL.md, re-ran install, first line became `---` |
 | F8 | Uninstall leaves empty directories and a stale `skills-lock.json` | `npx skills remove --all` exit 0, residue confirmed by `find` |
